@@ -1,0 +1,100 @@
+using UnityEngine;
+using TMPro;
+
+public class DeteksiInteraksi : MonoBehaviour
+{
+    [Header("Referensi")]
+    public Camera kamera; // Kamera pemain
+    public Inventaris inventaris; // Script Inventaris
+    public TMP_Text textPrompt; // UI prompt
+
+    [Header("Pengaturan Deteksi")]
+    public float jarakInteraksi = 3f; // Jarak maksimal
+    public float radiusDeteksi = 0.15f; // Radius bola
+    public LayerMask layerInteraksi = ~0; // Layer deteksi
+    public KeyCode tombolEquip = KeyCode.E; // Tombol ambil/lepas
+
+    private ItemEquip kandidatEquip; // Alat yang ditatap
+    private Lifeline kandidatLifeline; // Lifeline yang ditatap (saat Sumber ada di tangan)
+    private Vector3 titikTatapLifeline; // Titik di Lifeline yang ditatap
+    private string pesanLanyard; // Pesan jika menatap Tujuan (null = tidak menatap Tujuan)
+
+    void Update()
+    {
+        if (kamera == null || inventaris == null) return; // Guard
+
+        kandidatEquip = null; // Reset
+        kandidatLifeline = null; // Reset
+        pesanLanyard = null; // Reset
+
+        Vector3 asal = kamera.transform.position; // Titik awal
+        Vector3 arah = kamera.transform.forward; // Arah tembak
+
+        if (Physics.SphereCast(asal, radiusDeteksi, arah, out RaycastHit hit,
+                               jarakInteraksi, layerInteraksi, QueryTriggerInteraction.Ignore))
+        {
+            // Cek Tujuan lanyard dulu (Tujuan bukan ItemEquip)
+            pesanLanyard = SistemLanyard.PesanTatapSemua(hit.collider);
+
+            if (pesanLanyard == null)
+            {
+                ItemEquip equip = hit.collider.GetComponentInParent<ItemEquip>(); // Cek ItemEquip
+                if (equip != null)
+                {
+                    bool sedangDipakai = inventaris.SedangDipegang(equip); // Cek dipakai
+                    bool slotPenuh = inventaris.SlotTerisi(equip.slot); // Cek slot penuh
+
+                    if (!sedangDipakai && !slotPenuh) // Dua-duanya false
+                        kandidatEquip = equip; // Jadi kandidat
+                }
+                else
+                {
+                    // Cek Lifeline: bisa dipasangi Sumber kalau Sumber sedang di tangan kanan
+                    Lifeline lf = hit.collider.GetComponentInParent<Lifeline>();
+                    if (lf != null && SistemLanyard.SumberDiTanganSemua())
+                    {
+                        kandidatLifeline = lf;
+                        titikTatapLifeline = hit.point;
+                    }
+                }
+            }
+        }
+
+        UpdatePrompt(); // Perbarui UI
+
+        if (Input.GetKeyDown(tombolEquip)) // E ditekan
+        {
+            if (pesanLanyard != null)
+                return; // Menatap Tujuan: E tidak melakukan apa-apa (Tujuan diatur lewat tombolnya sendiri)
+
+            if (kandidatLifeline != null)
+                SistemLanyard.PasangKeLifelineSemua(kandidatLifeline, titikTatapLifeline); // Pasang Sumber ke Lifeline
+            else if (kandidatEquip != null)
+                inventaris.Equip(kandidatEquip); // Ambil alat (termasuk Sumber yang terpasang di Lifeline)
+            else
+                inventaris.Unequip(ItemEquip.JenisSlot.PeganganTanganKanan); // Lepas alat tangan
+        }
+    }
+
+    void UpdatePrompt()
+    {
+        if (textPrompt == null) return; // Guard
+
+        if (pesanLanyard != null) // Menatap Tujuan
+        {
+            textPrompt.gameObject.SetActive(true); // Muncul
+            textPrompt.text = pesanLanyard;
+        }
+        else if (kandidatLifeline != null) // Menatap Lifeline sambil memegang Sumber
+        {
+            textPrompt.gameObject.SetActive(true); // Muncul
+            textPrompt.text = $"Tekan {tombolEquip} untuk pasang {inventaris.peganganTanganKanan.namaItem} ke Lifeline";
+        }
+        else if (kandidatEquip != null) // Menatap alat
+        {
+            textPrompt.gameObject.SetActive(true); // Muncul
+            textPrompt.text = $"Tekan {tombolEquip} untuk ambil {kandidatEquip.namaItem}";
+        }
+        else textPrompt.gameObject.SetActive(false); // Sembunyi
+    }
+}

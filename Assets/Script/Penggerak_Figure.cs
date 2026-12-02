@@ -1,0 +1,282 @@
+using UnityEngine;
+
+// Player menggunakan CharacterController, bukan Rigidbody.
+public class Penggerak_Figur : MonoBehaviour
+{
+    [Header("Referensi Transform")]
+    public Transform figure;                                      // Badan karakter
+    public Transform kepala;                                      // Kepala karakter
+
+    [Header("Tombol Translasi")]
+    public KeyCode tombolMaju = KeyCode.W;                        // Tombol maju
+    public KeyCode tombolMundur = KeyCode.S;                      // Tombol mundur
+    public KeyCode tombolKiri = KeyCode.A;                        // Tombol geser kiri
+    public KeyCode tombolKanan = KeyCode.D;                       // Tombol geser kanan
+
+    [Header("Kecepatan")]
+    public float kecepatanGerak = 5f;                             // Kecepatan gerak horizontal normal
+    public KeyCode tombolPerlambat = KeyCode.Q;                   // Tombol untuk memperlambat
+    [Range(0f, 1f)] public float faktorPerlambat = 0.5f;          // Persentase perlambatan (0.5 = setengah kecepatan)
+
+    [Header("Kecepatan Udara")]
+    [Range(0f, 1f)] public float faktorGerakUdara = 0.1f;        // Pengali kecepatan saat di udara (10% dari normal)
+    [Min(0f)] public float toleransiJatuh = 0.15f;               // Waktu jeda sebelum gerakan udara diperlambat
+    [Min(0.01f)] public float durasiPerlambatanUdara = 0.35f;    // Durasi transisi perlambatan di udara
+
+    [Header("Gravitasi (manual, bisa diatur)")]
+    public float gravitasi = -9.81f;                             // Gaya gravitasi (negatif = ke bawah)
+
+    [Header("Mouse")]
+    public float sensitivitasMouse = 2f;                          // Seberapa sensitif gerakan mouse
+    public KeyCode tombolMenoleh = KeyCode.Mouse0;               // Tahan klik kiri untuk menoleh
+
+    [Header("Batas Kepala")]
+    public float batasAtasKepala = -80f;                         // Batas maksimal mendongak (derajat)
+    public float batasBawahKepala = 80f;                         // Batas maksimal menunduk (derajat)
+
+    [Header("Tanjakan")]
+    public float batasSudutTanjakan = 50f;                       // Batas kemiringan lantai yang bisa didaki
+
+    [Header("Dorong Benda (CharacterController)")]
+    [Min(0f)] public float pengaliDorongGlobal = 4f;             // Seberapa kuat pemain mendorong benda
+    [Min(0f)] public float pengaliTahananGlobal = 1f;            // Seberapa berat benda yang didorong
+    public bool dorongSkalaKecepatan = false;                    // Jika true, dorongan tergantung kecepatan lari
+    [Min(0.01f)] public float durasiDorongKontinu = 0.15f;       // Seberapa lama dorongan diterapkan
+
+    // ===== State internal =====
+    private CharacterController controller;                      // Referensi ke komponen CharacterController
+    private float pitchKepala = 0f;                              // Rotasi vertikal kepala (atas/bawah)
+    private float yawFigure = 0f;                                // Rotasi horizontal badan (kiri/kanan)
+    private float velocityY = 0f;                                // Kecepatan vertikal (untuk jatuh/lompat)
+    private float waktuDiUdara = 0f;                             // Waktu selama berada di udara
+
+    // ===== Ayunan tali lanyard (pendulum) =====
+    [Header("Ayunan Tali (Lanyard)")]
+    [Min(0f)] public float redamanAyun = 0.3f;                   // Peredam ayunan saat di udara (besar = cepat berhenti)
+    [Min(0f)] public float gesekanAyunDiTanah = 8f;              // Peredam ayunan saat menyentuh tanah
+    private Vector3 kecepatanAyun = Vector3.zero;                // Kecepatan horizontal sisa ayunan (inersia)
+
+    // ===== Dorongan dari hazard =====
+    private Vector3 doronganAktif = Vector3.zero;                // Kekuatan dorongan yang sedang aktif
+    private float peluruhanDorongan = 5f;                        // Seberapa cepat dorongan menghilang
+
+    // ===== State Meluncur (Super Dash) =====
+    private bool _sedangMeluncur = false;                        // Apakah sedang dalam mode meluncur
+    private Vector3 _targetMeluncur;                             // Titik tujuan meluncur
+    private float _kecepatanMeluncur;                            // Kecepatan saat meluncur
+
+    // ===== Data untuk sistem Nyawa_Figur =====
+    public bool DiTanah { get; private set; }                    // Status apakah karakter menginjak tanah
+    public float KecepatanJatuhTerakhir { get; private set; }    // Kecepatan saat menghantam tanah (untuk damage)
+
+    void Start()
+    {
+        if (figure == null) figure = transform;                  // Jika figure belum diisi, pakai objek ini
+
+        controller = figure.GetComponent<CharacterController>(); // Ambil komponen CharacterController
+        if (controller == null)
+        {
+            Debug.LogError("[Penggerak_Figur] Figure tidak punya CharacterController!"); // Error jika tidak ada
+            enabled = false;                                     // Matikan script
+            return;
+        }
+
+        controller.slopeLimit = batasSudutTanjakan;              // Atur batas tanjakan sesuai field
+
+        if (kepala != null)
+        {
+            pitchKepala = kepala.localEulerAngles.x;             // Ambil rotasi awal kepala
+            if (pitchKepala > 180f) pitchKepala -= 360f;         // Konversi 350 menjadi -10
+        }
+
+        yawFigure = figure.eulerAngles.y;                        // Ambil arah hadap awal badan
+        DiTanah = controller.isGrounded;                         // Cek apakah awal game menginjak tanah
+    }
+
+    void Update()
+    {
+        // --- 1. Menoleh dengan mouse ---
+        if (Input.GetKey(tombolMenoleh))
+        {
+            float mouseX = Input.GetAxis("Mouse X") * sensitivitasMouse; // Baca gerakan mouse X
+            float mouseY = Input.GetAxis("Mouse Y") * sensitivitasMouse; // Baca gerakan mouse Y
+
+            yawFigure += mouseX;                                 // Putar badan horizontal
+            pitchKepala = Mathf.Clamp(pitchKepala - mouseY, batasAtasKepala, batasBawahKepala); // Putar kepala vertikal (dibatasi)
+
+            if (kepala != null) kepala.localRotation = Quaternion.Euler(pitchKepala, 0f, 0f); // Terapkan ke kepala
+        }
+
+        if (controller == null) return;                          // Hentikan jika controller tidak ada
+
+        // --- 2. Rotasi badan ---
+        figure.rotation = Quaternion.Euler(0f, yawFigure, 0f);   // Terapkan rotasi horizontal ke badan
+
+        // --- 3. LOGIKA MELUNCUR (SUPER DASH) ---
+        if (_sedangMeluncur)
+        {
+            Vector3 posisiSekarang = transform.position;         // Posisi saat ini
+            Vector3 arahKeTarget = _targetMeluncur - posisiSekarang; // Arah menuju target
+            arahKeTarget.y = 0f;                                 // Abaikan Y, fokus horizontal
+
+            float jarakTersisa = arahKeTarget.magnitude;         // Hitung sisa jarak
+
+            if (jarakTersisa < 0.1f || _kecepatanMeluncur <= 0f) // Jika sudah dekat atau berhenti
+            {
+                _sedangMeluncur = false;                         // Matikan mode meluncur
+            }
+            else
+            {
+                float langkah = _kecepatanMeluncur * Time.deltaTime; // Hitung jarak langkah frame ini
+                if (langkah > jarakTersisa) langkah = jarakTersisa; // Jangan overshoot
+
+                controller.Move(arahKeTarget.normalized * langkah); // Gerakkan secara fisika
+
+                if ((controller.collisionFlags & CollisionFlags.Sides) != 0) // Jika nabrak tembok di samping
+                {
+                    _sedangMeluncur = false;                     // Berhenti meluncur
+                }
+
+                velocityY += gravitasi * Time.deltaTime;         // Tetap kena gravitasi (agar jatuh jika di udara)
+            }
+
+            if (_sedangMeluncur) return;                         // Jika masih meluncur, skip gerakan normal
+        }
+
+        // --- 4. Membaca arah gerakan (WASD Normal) ---
+        Vector3 arah = Vector3.zero;                             // Inisialisasi arah nol
+        if (Input.GetKey(tombolMaju)) arah += figure.forward;     // Tambah vektor maju
+        if (Input.GetKey(tombolMundur)) arah -= figure.forward;   // Tambah vektor mundur
+        if (Input.GetKey(tombolKanan)) arah += figure.right;      // Tambah vektor kanan
+        if (Input.GetKey(tombolKiri)) arah -= figure.right;       // Tambah vektor kiri
+
+        arah.y = 0f;                                             // Pastikan hanya horizontal
+        Vector3 arahNormalWASD = arah.normalized;                // Normalisasi agar diagonal tidak lebih cepat
+
+        // --- 5. Mengatur kecepatan gerak ---
+        float kecepatanSkrg = kecepatanGerak;                    // Mulai dari kecepatan dasar
+        if (Input.GetKey(tombolPerlambat)) kecepatanSkrg *= (1f - Mathf.Clamp01(faktorPerlambat)); // Perlambat jika tahan Q
+
+        // --- 6. Gravitasi ---
+        if (controller.isGrounded && velocityY < 0f)             // Jika di tanah dan sedang turun
+            velocityY = -2f;                                     // Tempelkan ke tanah (cegah melayang)
+        else
+            velocityY += gravitasi * Time.deltaTime;             // Tambah kecepatan jatuh jika di udara
+
+        // --- 7. Menghitung waktu di udara ---
+        if (controller.isGrounded) waktuDiUdara = 0f;            // Reset waktu jika di tanah
+        else waktuDiUdara += Time.deltaTime;                     // Tambah waktu jika di udara
+
+        // --- 8. Perlambatan gerakan horizontal di udara ---
+        float progresJatuh = 0f;                                 // Progres transisi ke kecepatan udara
+        if (durasiPerlambatanUdara > 0f)
+        {
+            progresJatuh = Mathf.Clamp01((waktuDiUdara - toleransiJatuh) / durasiPerlambatanUdara); // Hitung progres
+        }
+
+        float pengaliUdara = Mathf.Lerp(1f, Mathf.Clamp01(faktorGerakUdara), progresJatuh * progresJatuh); // Interpolasi kecepatan
+        kecepatanSkrg *= pengaliUdara;                           // Terapkan pengali udara
+
+        // --- 9. Menggabungkan gerakan ---
+        Vector3 gerak = arahNormalWASD * kecepatanSkrg;          // Gabungkan arah dan kecepatan
+        gerak.y = velocityY;                                     // Masukkan kecepatan vertikal (gravitasi)
+
+        gerak += doronganAktif;                                  // Tambahkan dorongan dari hazard
+        doronganAktif = Vector3.Lerp(doronganAktif, Vector3.zero, peluruhanDorongan * Time.deltaTime); // Kurangi dorongan perlahan
+
+        gerak.x += kecepatanAyun.x;                              // Tambahkan inersia ayunan tali
+        gerak.z += kecepatanAyun.z;
+        float redamAyun = controller.isGrounded ? gesekanAyunDiTanah : redamanAyun; // Di tanah lebih cepat berhenti
+        kecepatanAyun = Vector3.Lerp(kecepatanAyun, Vector3.zero, Mathf.Clamp01(redamAyun * Time.deltaTime)); // Redam ayunan
+
+        bool sebelumnyaDiTanah = controller.isGrounded;          // Simpan status tanah sebelum bergerak
+        float kecepatanSebelumMendarat = velocityY;              // Simpan kecepatan sebelum bergerak
+
+        controller.Move(gerak * Time.deltaTime);                 // Eksekusi gerakan
+
+        // --- 10. Mendeteksi pendaratan ---
+        DiTanah = controller.isGrounded;                         // Update status tanah
+
+        if (!sebelumnyaDiTanah && DiTanah)                       // Jika baru saja mendarat
+        {
+            KecepatanJatuhTerakhir = Mathf.Max(0f, -kecepatanSebelumMendarat); // Simpan kecepatan jatuh
+            velocityY = -2f;                                     // Reset kecepatan vertikal
+            waktuDiUdara = 0f;                                   // Reset timer udara
+        }
+    }
+
+    // Fungsi untuk menerima dorongan dari HazardArea
+    public void TerapkanDorongan(Vector3 arah, float kekuatan, float peluruhan)
+    {
+        if (arah.sqrMagnitude < 0.001f) return;                  // Jika arah nol, abaikan
+        doronganAktif = arah.normalized * kekuatan;              // Set vektor dorongan
+        peluruhanDorongan = Mathf.Max(0.01f, peluruhan);         // Set kecepatan peluruhan
+    }
+
+    // Fungsi untuk mendorong benda mati yang punya Rigidbody
+    void OnControllerColliderHit(ControllerColliderHit hit)
+    {
+        BisaDidorong target = hit.collider.GetComponentInParent<BisaDidorong>(); // Cari script BisaDidorong
+        if (target == null || target.rb == null) return;         // Jika tidak ada, abaikan
+
+        Vector3 arah = target.rb.position - figure.position;     // Hitung arah dorong (menjauhi pemain)
+        arah.y = 0f;                                             // Hanya horizontal
+        if (arah.sqrMagnitude < 0.0001f) return;                 // Jika terlalu dekat, abaikan
+        arah.Normalize();                                        // Normalisasi arah
+
+        float kekuatan = pengaliDorongGlobal * target.kekuatanDorong; // Hitung kekuatan dorong
+
+        if (dorongSkalaKecepatan)                                // Jika dorongan tergantung kecepatan
+        {
+            float kecepatanPemain = new Vector3(controller.velocity.x, 0f, controller.velocity.z).magnitude; // Kecepatan horizontal
+            kekuatan *= Mathf.Clamp01(kecepatanPemain / Mathf.Max(0.01f, kecepatanGerak)); // Skala kekuatan
+        }
+
+        float tahananEfektif = pengaliTahananGlobal * target.tahanan; // Hitung tahanan benda
+        if (tahananEfektif >= kekuatan) return;                  // Jika benda terlalu berat, tidak bergerak
+
+        float doronganBersih = kekuatan - tahananEfektif;        // Hitung sisa kekuatan
+        target.rb.AddForce(arah * doronganBersih * durasiDorongKontinu, ForceMode.VelocityChange); // Terapkan gaya
+
+        if (target.batasKecepatanHorizontal > 0f)                // Jika ada batas kecepatan
+        {
+            Vector3 v = target.rb.velocity;                      // Ambil kecepatan saat ini
+            Vector3 horizontal = new Vector3(v.x, 0f, v.z);      // Ambil komponen horizontal
+            if (horizontal.magnitude > target.batasKecepatanHorizontal) // Jika melebihi batas
+            {
+                horizontal = horizontal.normalized * target.batasKecepatanHorizontal; // Batasi
+                target.rb.velocity = new Vector3(horizontal.x, v.y, horizontal.z); // Terapkan kembali
+            }
+        }
+    }
+
+    // Fungsi untuk menambah yaw (dipanggil Snap Turn)
+    public void TambahYaw(float derajat) { yawFigure += derajat; }
+
+    // Fungsi untuk menambah pitch (dipanggil Pitch Tombol)
+    public void TambahPitch(float derajat)
+    {
+        pitchKepala = Mathf.Clamp(pitchKepala + derajat, batasAtasKepala, batasBawahKepala); // Batasi pitch
+        if (kepala != null) kepala.localRotation = Quaternion.Euler(pitchKepala, 0f, 0f); // Terapkan ke kepala
+    }
+
+    // Dipanggil SistemLanyard saat tali tegang. arahKeSumber = arah (unit) dari pemain ke titik Sumber.
+    // Membuang kecepatan yang menjauhi Sumber, sisanya (menyamping) menjadi ayunan pendulum.
+    public void TahanTali(Vector3 arahKeSumber)
+    {
+        Vector3 v = new Vector3(kecepatanAyun.x, velocityY, kecepatanAyun.z); // Kecepatan pemain saat ini
+        float keluar = -Vector3.Dot(v, arahKeSumber);            // Positif = sedang menjauhi Sumber
+        if (keluar > 0f) v += arahKeSumber * keluar;             // Buang komponen yang menjauh
+        kecepatanAyun = new Vector3(v.x, 0f, v.z);               // Simpan sisa horizontal sebagai ayunan
+        velocityY = v.y;                                         // Simpan sisa vertikal
+    }
+
+    // Fungsi untuk memulai mode meluncur (Super Dash)
+    public void MulaiMeluncur(Vector3 target, float kecepatan)
+    {
+        _targetMeluncur = target;                                // Set target
+        _kecepatanMeluncur = kecepatan;                          // Set kecepatan
+        _sedangMeluncur = true;                                  // Aktifkan mode
+        velocityY = 1f;                                          // Beri sedikit lompatan agar tidak nyangkut
+    }
+}
