@@ -122,7 +122,7 @@ public class AlternatifGerak : MonoBehaviour
         if (Input.GetKeyDown(tombolTeleport) && _dayaTeleport > 0.05f) // Jika tombol teleport ditekan & daya cukup
         {
             // SYARAT MUTLAK: HARUS DI TANAH
-            if (controller.isGrounded)                            // Cek apakah karakter sedang menyentuh tanah
+            if (penggerak.DianggapDiTanah)                            // Cek apakah karakter sedang menyentuh tanah
             {
                 penggerak.MulaiMeluncur(_targetTeleport, kecepatanMeluncur); // Eksekusi meluncur
 

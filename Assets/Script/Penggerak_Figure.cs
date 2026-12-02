@@ -1,4 +1,5 @@
 using UnityEngine;
+using System.Collections.Generic;
 
 // Player menggunakan CharacterController, bukan Rigidbody.
 public class Penggerak_Figur : MonoBehaviour
@@ -55,6 +56,10 @@ public class Penggerak_Figur : MonoBehaviour
     [Min(0f)] public float redamanAyun = 0.3f;                   // Peredam ayunan saat di udara (besar = cepat berhenti)
     [Min(0f)] public float gesekanAyunDiTanah = 8f;              // Peredam ayunan saat menyentuh tanah
     private Vector3 kecepatanAyun = Vector3.zero;                // Kecepatan horizontal sisa ayunan (inersia)
+
+    // ===== Area panjat (naik/turun tanpa gravitasi) =====
+    private readonly List<AreaPanjat> daftarArea = new List<AreaPanjat>(); // Area panjat yang sedang dimasuki
+    private AreaPanjat AreaAktif { get { return daftarArea.Count > 0 ? daftarArea[daftarArea.Count - 1] : null; } } // Yang terakhir dimasuki
 
     // ===== Dorongan dari hazard =====
     private Vector3 doronganAktif = Vector3.zero;                // Kekuatan dorongan yang sedang aktif
@@ -157,14 +162,24 @@ public class Penggerak_Figur : MonoBehaviour
         float kecepatanSkrg = kecepatanGerak;                    // Mulai dari kecepatan dasar
         if (Input.GetKey(tombolPerlambat)) kecepatanSkrg *= (1f - Mathf.Clamp01(faktorPerlambat)); // Perlambat jika tahan Q
 
+        // --- 5b. Area panjat ---
+        daftarArea.RemoveAll(a => a == null);                    // Buang area yang sudah dihancurkan
+        AreaPanjat area = AreaAktif;                             // Area panjat yang aktif (null = tidak sedang di area)
+        bool diArea = area != null;                              // Sedang di dalam area panjat?
+        bool diTanahEfektif = controller.isGrounded || diArea;   // Di area dianggap menyentuh tanah (tidak melayang)
+        float kecepatanPanjat = 0f;                              // Kecepatan naik/turun mulus (m/s)
+        float langkahPanjat = 0f;                                // Langkah naik/turun putus-putus (meter)
+        if (diArea) area.BacaInput(out kecepatanPanjat, out langkahPanjat); // Baca tombol area
+
         // --- 6. Gravitasi ---
-        if (controller.isGrounded && velocityY < 0f)             // Jika di tanah dan sedang turun
+        if (diArea) velocityY = 0f;                              // Di area panjat: tidak terpengaruh gravitasi
+        else if (controller.isGrounded && velocityY < 0f)             // Jika di tanah dan sedang turun
             velocityY = -2f;                                     // Tempelkan ke tanah (cegah melayang)
         else
             velocityY += gravitasi * Time.deltaTime;             // Tambah kecepatan jatuh jika di udara
 
         // --- 7. Menghitung waktu di udara ---
-        if (controller.isGrounded) waktuDiUdara = 0f;            // Reset waktu jika di tanah
+        if (diTanahEfektif) waktuDiUdara = 0f;            // Reset waktu jika di tanah
         else waktuDiUdara += Time.deltaTime;                     // Tambah waktu jika di udara
 
         // --- 8. Perlambatan gerakan horizontal di udara ---
@@ -179,23 +194,24 @@ public class Penggerak_Figur : MonoBehaviour
 
         // --- 9. Menggabungkan gerakan ---
         Vector3 gerak = arahNormalWASD * kecepatanSkrg;          // Gabungkan arah dan kecepatan
-        gerak.y = velocityY;                                     // Masukkan kecepatan vertikal (gravitasi)
+        gerak.y = velocityY + kecepatanPanjat;                                     // Masukkan kecepatan vertikal (gravitasi)
 
         gerak += doronganAktif;                                  // Tambahkan dorongan dari hazard
         doronganAktif = Vector3.Lerp(doronganAktif, Vector3.zero, peluruhanDorongan * Time.deltaTime); // Kurangi dorongan perlahan
 
         gerak.x += kecepatanAyun.x;                              // Tambahkan inersia ayunan tali
         gerak.z += kecepatanAyun.z;
-        float redamAyun = controller.isGrounded ? gesekanAyunDiTanah : redamanAyun; // Di tanah lebih cepat berhenti
+        float redamAyun = diTanahEfektif ? gesekanAyunDiTanah : redamanAyun; // Di tanah lebih cepat berhenti
         kecepatanAyun = Vector3.Lerp(kecepatanAyun, Vector3.zero, Mathf.Clamp01(redamAyun * Time.deltaTime)); // Redam ayunan
 
-        bool sebelumnyaDiTanah = controller.isGrounded;          // Simpan status tanah sebelum bergerak
+        bool sebelumnyaDiTanah = diTanahEfektif;          // Simpan status tanah sebelum bergerak
         float kecepatanSebelumMendarat = velocityY;              // Simpan kecepatan sebelum bergerak
 
+        if (langkahPanjat != 0f) controller.Move(Vector3.up * langkahPanjat); // Langkah putus-putus (sekali loncat)
         controller.Move(gerak * Time.deltaTime);                 // Eksekusi gerakan
 
         // --- 10. Mendeteksi pendaratan ---
-        DiTanah = controller.isGrounded;                         // Update status tanah
+        DiTanah = controller.isGrounded || diArea;                         // Update status tanah (di area = dianggap di tanah)
 
         if (!sebelumnyaDiTanah && DiTanah)                       // Jika baru saja mendarat
         {
@@ -204,6 +220,13 @@ public class Penggerak_Figur : MonoBehaviour
             waktuDiUdara = 0f;                                   // Reset timer udara
         }
     }
+
+    // ===== Area panjat: dipanggil AreaPanjat saat pemain masuk/keluar =====
+    public void MasukAreaPanjat(AreaPanjat a) { if (a != null && !daftarArea.Contains(a)) daftarArea.Add(a); }
+    public void KeluarAreaPanjat(AreaPanjat a) { daftarArea.Remove(a); }
+
+    // Dianggap di tanah: menyentuh tanah ATAU sedang di area panjat (dipakai AlternatifGerak)
+    public bool DianggapDiTanah { get { return controller != null && (controller.isGrounded || AreaAktif != null); } }
 
     // Fungsi untuk menerima dorongan dari HazardArea
     public void TerapkanDorongan(Vector3 arah, float kekuatan, float peluruhan)
