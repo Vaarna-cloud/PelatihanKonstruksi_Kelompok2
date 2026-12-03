@@ -149,7 +149,7 @@ Transform:
   m_GameObject: {fileID: 176494179}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: -0.7071068, z: 0, w: 0.7071068}
-  m_LocalPosition: {x: -0.447, y: -0.84, z: -2.051}
+  m_LocalPosition: {x: -0.769, y: -0.342, z: -1.297}
   m_LocalScale: {x: 2.0701556, y: 1.511605, z: 1.7752194}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -401,7 +401,7 @@ Transform:
   m_GameObject: {fileID: 604097509}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -3.9685, y: -1.48, z: 2.209}
+  m_LocalPosition: {x: -3.9685, y: 1000, z: 2.209}
   m_LocalScale: {x: 0.697, y: 0.0903, z: 0.7505}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1056,7 +1056,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   m_Material: {fileID: 2100000, guid: 3e3b550813582b84e9559f506db6db5e, type: 2}
   m_Color: {r: 1, g: 1, b: 1, a: 0}
-  m_RaycastTarget: 1
+  m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
@@ -1253,7 +1253,7 @@ Transform:
   m_GameObject: {fileID: 1321907342}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.244, y: 1.406, z: 0.652}
+  m_LocalPosition: {x: -0.47, y: 1.406, z: -1.25}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -1465,8 +1465,7 @@ MonoBehaviour:
   titikPegangKepala: {fileID: 1352828776}
   titikPegangPouch: {fileID: 8607890207193463757}
   titikPegangFullBodyHarness: {fileID: 362865676810853607}
-  titikPegangKupingKiri: {fileID: 1352828776}
-  titikPegangKupingKanan: {fileID: 1352828776}
+  titikPegangKuping: {fileID: 1352828776}
   titikPegangTanganKeduaKiri: {fileID: 6882911610482089746}
   titikPegangTanganKeduaKanan: {fileID: 6816369743147135905}
   titikPegangKakiKiri: {fileID: 5610528292493267315}
@@ -1477,11 +1476,10 @@ MonoBehaviour:
   kepala: {fileID: 0}
   pouch: {fileID: 0}
   fullBodyHarness: {fileID: 0}
+  kuping: {fileID: 0}
   kapasitasPouch: 2
   offsetAntarSlot: {x: 0, y: 0, z: 0.05}
   isiPouchList: []
-  kupingKiri: {fileID: 0}
-  kupingKanan: {fileID: 0}
   tanganKeduaKiri: {fileID: 0}
   tanganKeduaKanan: {fileID: 0}
   kakiKiri: {fileID: 0}
@@ -1554,13 +1552,13 @@ MonoBehaviour:
   kecepatanMinimumImpact: 1
   jedaImpactPerBenda: 0.5
   pengaliDamageHelm: 0
-  inventaris: {fileID: 0}
+  inventaris: {fileID: 1321907348}
   audioSource: {fileID: 0}
   suaraImpactTanpaHelm: {fileID: 0}
   suaraImpactDenganHelm: {fileID: 0}
-  gambarEfekDamage: {fileID: 0}
-  lamaEfek: 0.5
-  opasitasEfek: 1
+  gambarEfekDamage: {fileID: 1335514643}
+  lamaEfek: 0.3
+  opasitasEfek: 0.5
 --- !u!1 &1335514641
 GameObject:
   m_ObjectHideFlags: 0
@@ -1612,7 +1610,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
   m_Color: {r: 1, g: 0.39308167, b: 0.39308167, a: 0}
-  m_RaycastTarget: 1
+  m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
@@ -1635,6 +1633,81 @@ CanvasRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1335514641}
+  m_CullTransparentMesh: 1
+--- !u!1 &1339788136
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1339788137}
+  - component: {fileID: 1339788139}
+  - component: {fileID: 1339788138}
+  m_Layer: 5
+  m_Name: Kacamata
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &1339788137
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1339788136}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1553797672}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 20, y: 20}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &1339788138
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1339788136}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 0}
+  m_RaycastTarget: 0
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 0}
+  m_Type: 0
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
+--- !u!222 &1339788139
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1339788136}
   m_CullTransparentMesh: 1
 --- !u!1 &1352828775
 GameObject:
@@ -2101,9 +2174,9 @@ BoxCollider:
     serializedVersion: 2
     m_Bits: 0
   m_LayerOverridePriority: 0
-  m_IsTrigger: 0
+  m_IsTrigger: 1
   m_ProvidesContacts: 0
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 3
   m_Size: {x: 1, y: 1, z: 1}
   m_Center: {x: 0, y: 0, z: 0}
@@ -2114,7 +2187,7 @@ MeshRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1522606651}
-  m_Enabled: 1
+  m_Enabled: 0
   m_CastShadows: 1
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
@@ -2268,6 +2341,7 @@ RectTransform:
   m_Children:
   - {fileID: 1441033937}
   - {fileID: 1335514642}
+  - {fileID: 1339788137}
   - {fileID: 1199571942}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -2856,7 +2930,7 @@ MonoBehaviour:
     selaluAktif: 1
   - objekAsli: {fileID: 1352828776}
     tracker: {fileID: 1363240654}
-    offsetPosisi: {x: 0, y: 0, z: 5}
+    offsetPosisi: {x: 0, y: 0, z: 3}
     offsetRotasi: {x: 0, y: 180, z: 0}
     offsetKalibrasi: {x: 0, y: 0, z: 0}
     noisePosisiMm: 0
@@ -2931,7 +3005,7 @@ Transform:
   m_GameObject: {fileID: 278130549725981437}
   serializedVersion: 2
   m_LocalRotation: {x: -0.50000006, y: 0.49999997, z: 0.50000006, w: 0.49999997}
-  m_LocalPosition: {x: 1.1920437, y: 0.18650341, z: -1.8294297}
+  m_LocalPosition: {x: -2.407, y: -0.282, z: -0.94}
   m_LocalScale: {x: 23.120083, y: 23.120075, z: 23.120073}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -2946,7 +3020,7 @@ Transform:
   m_GameObject: {fileID: 4662953505131282247}
   serializedVersion: 2
   m_LocalRotation: {x: -0.50000006, y: 0.49999997, z: 0.50000006, w: 0.49999997}
-  m_LocalPosition: {x: 2.702662, y: -0.6692357, z: -1.8297055}
+  m_LocalPosition: {x: -0.69, y: -0.33, z: -0.73}
   m_LocalScale: {x: 17.451426, y: 17.45142, z: 34.902836}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -3067,6 +3141,7 @@ GameObject:
   - component: {fileID: 9009572183395909640}
   - component: {fileID: 9009572183395909639}
   - component: {fileID: 9009572183395909641}
+  - component: {fileID: 9009572183395909642}
   m_Layer: 0
   m_Name: Kacamata
   m_TagString: Untagged
@@ -3083,7 +3158,7 @@ Transform:
   m_GameObject: {fileID: 3470534879054997208}
   serializedVersion: 2
   m_LocalRotation: {x: 0.028546091, y: -0.045352634, z: -0.7150689, w: -0.696997}
-  m_LocalPosition: {x: 2.3807206, y: 0.055904627, z: -1.664789}
+  m_LocalPosition: {x: -1.446, y: -0.184, z: -1.1}
   m_LocalScale: {x: 8.283167, y: 9.521141, z: 8.28317}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -3333,7 +3408,7 @@ Transform:
   m_GameObject: {fileID: 8234793732947365020}
   serializedVersion: 2
   m_LocalRotation: {x: -0.50000006, y: 0.49999997, z: 0.50000006, w: 0.49999997}
-  m_LocalPosition: {x: 1.7140745, y: -0.6692357, z: -1.8297055}
+  m_LocalPosition: {x: -1.18, y: -0.33, z: -0.72}
   m_LocalScale: {x: 17.451426, y: 17.45142, z: 34.902836}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -3555,7 +3630,7 @@ Transform:
   m_GameObject: {fileID: 8079330686493456800}
   serializedVersion: 2
   m_LocalRotation: {x: -0.50000006, y: 0.49999997, z: 0.50000006, w: 0.49999997}
-  m_LocalPosition: {x: 2.0938454, y: -1.2101889, z: -1.8297055}
+  m_LocalPosition: {x: -1.8, y: -0.881, z: -1.995}
   m_LocalScale: {x: 17.215261, y: 17.215258, z: 34.43051}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -4250,7 +4325,7 @@ Transform:
   m_GameObject: {fileID: 3867205414952604099}
   serializedVersion: 2
   m_LocalRotation: {x: -0.50000006, y: 0.49999997, z: 0.50000006, w: 0.49999997}
-  m_LocalPosition: {x: 2.4227138, y: -1.2101889, z: -1.8297055}
+  m_LocalPosition: {x: -1.21, y: -0.774, z: -2.05}
   m_LocalScale: {x: 17.010836, y: 17.010832, z: 34.02166}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -4500,7 +4575,7 @@ Transform:
   m_GameObject: {fileID: 2362090962451405766}
   serializedVersion: 2
   m_LocalRotation: {x: -0.50000006, y: 0.49999997, z: 0.50000006, w: 0.49999997}
-  m_LocalPosition: {x: 1.8379945, y: 0.16528034, z: -1.7355236}
+  m_LocalPosition: {x: -1.956, y: -0.253, z: -1.176}
   m_LocalScale: {x: 19.957352, y: 19.054535, z: 19.054533}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -4582,6 +4657,37 @@ MonoBehaviour:
   rb: {fileID: 9009572183395909639}
   daftarCollider:
   - {fileID: 9009572183395909640}
+--- !u!114 &9009572183395909642
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2362090962451405766}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bc40149745fd6414c81c2cb4adaada7a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  inventaris: {fileID: 1321907348}
+  overlayKamera: {fileID: 1339788138}
+  warnaNormalOverlay: {r: 0.5372549, g: 0.87843144, b: 1, a: 1}
+  alphaNormalOverlay: 0.05
+  warnaNormalObjek: {r: 0.5377357, g: 0.877636, b: 1, a: 1}
+  alphaNormalObjek: 0.3
+  objekFisik:
+  - {fileID: 4274354379758851220}
+  indeksMaterialLensa: 1
+  namaPropertyWarna: _Color
+  daftarArea:
+  - nama: Debu Mata
+    area: {fileID: 1852733077}
+    targetWarnaOverlay: {r: 0.8930817, g: 0.6357993, b: 0.35105404, a: 1}
+    targetAlphaOverlay: 0.25
+    targetWarnaObjek: {r: 0.8941177, g: 0.63529414, b: 0.3529412, a: 0}
+    targetAlphaObjek: 0.4
+    durasiMasuk: 10
+    durasiKeluar: 600
 --- !u!4 &9098680237601830979
 Transform:
   m_ObjectHideFlags: 0
@@ -4591,7 +4697,7 @@ Transform:
   m_GameObject: {fileID: 6386152517515170858}
   serializedVersion: 2
   m_LocalRotation: {x: 0.7071068, y: 0.000000053385083, z: -0.7071068, w: 0.000000053385083}
-  m_LocalPosition: {x: 1.9547118, y: 0.16113043, z: -1.8294768}
+  m_LocalPosition: {x: -1.757, y: -0.12, z: -0.512}
   m_LocalScale: {x: 4.7634697, y: 4.7634687, z: 2.4327958}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -4681,8 +4787,8 @@ SceneRoots:
   - {fileID: 1363240654}
   - {fileID: 705507995}
   - {fileID: 1522606655}
+  - {fileID: 604097513}
   - {fileID: 1553797672}
   - {fileID: 1458280027}
-  - {fileID: 604097513}
   - {fileID: 1097585703}
   - {fileID: 1227320900}

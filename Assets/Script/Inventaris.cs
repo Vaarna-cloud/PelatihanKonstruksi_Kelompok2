@@ -16,10 +16,9 @@ public class Inventaris : MonoBehaviour
     public Transform titikPegangKepala; // Posisi barang di kepala (helm)
     public Transform titikPegangPouch; // Posisi tas di badan
     public Transform titikPegangFullBodyHarness; // Posisi rompi di badan
+    public Transform titikPegangKuping; // Posisi earplug di kuping (1 slot)
 
     [Header("Titik Pegang Berpasangan")]
-    public Transform titikPegangKupingKiri; // Posisi earplug kiri
-    public Transform titikPegangKupingKanan; // Posisi earplug kanan
     public Transform titikPegangTanganKeduaKiri; // Posisi sarung tangan kiri
     public Transform titikPegangTanganKeduaKanan; // Posisi sarung tangan kanan
     public Transform titikPegangKakiKiri; // Posisi sepatu kiri
@@ -32,6 +31,7 @@ public class Inventaris : MonoBehaviour
     public ItemEquip kepala; // Menyimpan data item yang sedang di kepala
     public ItemEquip pouch; // Menyimpan data tas yang sedang dipakai
     public ItemEquip fullBodyHarness; // Data rompi pengaman
+    public ItemEquip kuping; // Menyimpan data earplug yang sedang dipakai
 
     // ===== PENGATURAN POUCH =====
     [Header("Pengaturan Pouch")]
@@ -42,8 +42,6 @@ public class Inventaris : MonoBehaviour
     public List<ItemEquip> isiPouchList = new List<ItemEquip>(); // List yang menampung semua barang di dalam tas
 
     [Header("Isi Slot Berpasangan (Runtime)")]
-    public ItemEquip kupingKiri; // Data item di kuping kiri
-    public ItemEquip kupingKanan; // Data item di kuping kanan
     public ItemEquip tanganKeduaKiri; // Data item di tangan kedua kiri
     public ItemEquip tanganKeduaKanan; // Data item di tangan kedua kanan
     public ItemEquip kakiKiri; // Data item di kaki kiri
@@ -106,16 +104,8 @@ public class Inventaris : MonoBehaviour
             return;
         }
 
-        // Khusus Kuping: Bisa menampung kiri dan kanan
-        if (item.slot == ItemEquip.JenisSlot.Kuping)
+        // Untuk slot tunggal (Mata, Kepala, Kuping, FBH, dll)
         {
-            if (kupingKanan == null) { kupingKanan = item; } // Taruh di kanan jika kosong
-            else if (kupingKiri == null) { kupingKiri = item; } // Taruh di kiri jika kanan penuh
-            else return; // Jika dua-duanya penuh, gagal equip
-        }
-        else
-        {
-            // Untuk slot tunggal (Mata, Kepala, FBH, dll)
             ref ItemEquip slotTujuan = ref AmbilFieldSlot(item.slot); // Ambil referensi slot tujuan
             if (slotTujuan != null) return; // Jika slot sudah terisi, gagal equip
             slotTujuan = item; // Taruh item di slot
@@ -135,14 +125,6 @@ public class Inventaris : MonoBehaviour
         {
             if (pouch == null || pouchTerlepas) return; // Jika tidak ada tas, keluar
             LepasPouch(); // Panggil fungsi khusus lepas tas
-            return;
-        }
-
-        // Jika yang dilepas adalah Kuping
-        if (slot == ItemEquip.JenisSlot.Kuping)
-        {
-            if (kupingKiri != null) { LepasItem(kupingKiri); kupingKiri = null; } // Lepas kiri jika ada
-            else if (kupingKanan != null) { LepasItem(kupingKanan); kupingKanan = null; } // Lepas kanan jika kiri kosong
             return;
         }
 
@@ -313,6 +295,7 @@ public class Inventaris : MonoBehaviour
             case ItemEquip.JenisSlot.Kepala: return ref kepala;
             case ItemEquip.JenisSlot.Pouch: return ref pouch;
             case ItemEquip.JenisSlot.FullBodyHarness: return ref fullBodyHarness;
+            case ItemEquip.JenisSlot.Kuping: return ref kuping;
             case ItemEquip.JenisSlot.TanganKeduaKiri: return ref tanganKeduaKiri;
             case ItemEquip.JenisSlot.TanganKeduaKanan: return ref tanganKeduaKanan;
             case ItemEquip.JenisSlot.KakiKiri: return ref kakiKiri;
@@ -332,7 +315,7 @@ public class Inventaris : MonoBehaviour
             case ItemEquip.JenisSlot.Kepala: return titikPegangKepala;
             case ItemEquip.JenisSlot.Pouch: return titikPegangPouch;
             case ItemEquip.JenisSlot.FullBodyHarness: return titikPegangFullBodyHarness;
-            case ItemEquip.JenisSlot.Kuping: return kupingKiri != null ? titikPegangKupingKiri : titikPegangKupingKanan;
+            case ItemEquip.JenisSlot.Kuping: return titikPegangKuping;
             case ItemEquip.JenisSlot.TanganKeduaKiri: return titikPegangTanganKeduaKiri;
             case ItemEquip.JenisSlot.TanganKeduaKanan: return titikPegangTanganKeduaKanan;
             case ItemEquip.JenisSlot.KakiKiri: return titikPegangKakiKiri;
@@ -352,7 +335,7 @@ public class Inventaris : MonoBehaviour
             case ItemEquip.JenisSlot.Kepala: return kepala != null;
             case ItemEquip.JenisSlot.Pouch: return pouch != null && !pouchTerlepas;
             case ItemEquip.JenisSlot.FullBodyHarness: return fullBodyHarness != null;
-            case ItemEquip.JenisSlot.Kuping: return kupingKiri != null && kupingKanan != null;
+            case ItemEquip.JenisSlot.Kuping: return kuping != null;
             case ItemEquip.JenisSlot.TanganKeduaKiri: return tanganKeduaKiri != null;
             case ItemEquip.JenisSlot.TanganKeduaKanan: return tanganKeduaKanan != null;
             case ItemEquip.JenisSlot.KakiKiri: return kakiKiri != null;
@@ -369,8 +352,7 @@ public class Inventaris : MonoBehaviour
         Tempel(mata);
         Tempel(hidungMulut);
         Tempel(kepala);
-        Tempel(kupingKiri);
-        Tempel(kupingKanan);
+        Tempel(kuping);
         Tempel(tanganKeduaKiri);
         Tempel(tanganKeduaKanan);
         Tempel(kakiKiri);
@@ -388,12 +370,7 @@ public class Inventaris : MonoBehaviour
     {
         if (item == null) return; // Jika kosong, keluar
 
-        Transform titik;
-        // Tentukan titik pegang (khusus kuping, dicek kiri atau kanan)
-        if (item.slot == ItemEquip.JenisSlot.Kuping)
-            titik = (item == kupingKiri) ? titikPegangKupingKiri : titikPegangKupingKanan;
-        else
-            titik = AmbilTitikPegang(item.slot);
+        Transform titik = AmbilTitikPegang(item.slot); // Titik pegang sesuai slot
 
         if (titik == null) return; // Jika titik pegang tidak di-set, keluar
 
@@ -469,7 +446,7 @@ public class Inventaris : MonoBehaviour
         return pouchDiSlot || adaDiPouch
             || item == peganganTanganKanan || item == mata || item == hidungMulut || item == kepala
             || item == fullBodyHarness
-            || item == kupingKiri || item == kupingKanan
+            || item == kuping
             || item == tanganKeduaKiri || item == tanganKeduaKanan
             || item == kakiKiri || item == kakiKanan;
     }

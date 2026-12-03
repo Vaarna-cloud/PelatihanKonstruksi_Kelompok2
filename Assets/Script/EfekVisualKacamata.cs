@@ -31,6 +31,8 @@ public class EfekVisualKacamata : MonoBehaviour
 
     [Header("Objek Fisik yang Berubah (2 lensa)")]
     public Renderer[] objekFisik; // Daftar renderer lensa yang warnanya diubah
+    [Tooltip("Urutan slot material lensa di renderer (mulai dari 0). Lihat daftar Materials di Mesh Renderer. -1 = semua material diubah.")]
+    public int indeksMaterialLensa = -1; // Untuk 1 objek dengan 2 material: isi slot milik lensa
     public string namaPropertyWarna = "_Color"; // Nama properti shader (Standar = _Color, URP = _BaseColor)
 
     [Header("Area Efek")]
@@ -167,13 +169,17 @@ public class EfekVisualKacamata : MonoBehaviour
             foreach (Renderer r in objekFisik) // Loop semua lensa
             {
                 if (r == null) continue; // Skip jika kosong
-                r.GetPropertyBlock(mpb); // Ambil properti block
+                int jumlah = r.sharedMaterials.Length; // Jumlah slot material
+                bool satuSlot = indeksMaterialLensa >= 0 && indeksMaterialLensa < jumlah; // Hanya 1 slot?
+                if (satuSlot) r.GetPropertyBlock(mpb, indeksMaterialLensa); // Ambil properti block slot lensa
+                else r.GetPropertyBlock(mpb); // Ambil properti block seluruh renderer
 
                 Color c = warnaObjekSaatIni; // Ambil warna saat ini (bisa tetap warna area)
                 c.a = alphaObjekSaatIni; // Update alpha-nya
 
                 mpb.SetColor(namaPropertyWarna, c); // Set warna baru
-                r.SetPropertyBlock(mpb); // Terapkan ke renderer
+                if (satuSlot) r.SetPropertyBlock(mpb, indeksMaterialLensa); // Terapkan hanya ke slot lensa
+                else r.SetPropertyBlock(mpb); // Terapkan ke semua material
             }
         }
     }

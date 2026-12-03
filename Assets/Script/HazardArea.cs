@@ -187,7 +187,7 @@ public class HazardArea : MonoBehaviour
             case ItemEquip.JenisSlot.Mata: return inventaris.mata != null;
             case ItemEquip.JenisSlot.HidungMulut: return inventaris.hidungMulut != null;
             case ItemEquip.JenisSlot.Kepala: return inventaris.kepala != null;
-            case ItemEquip.JenisSlot.Kuping: return inventaris.kupingKiri != null && inventaris.kupingKanan != null;
+            case ItemEquip.JenisSlot.Kuping: return inventaris.kuping != null;
             case ItemEquip.JenisSlot.TanganKeduaKiri: return inventaris.tanganKeduaKiri != null;
             case ItemEquip.JenisSlot.TanganKeduaKanan: return inventaris.tanganKeduaKanan != null;
             case ItemEquip.JenisSlot.KakiKiri: return inventaris.kakiKiri != null;
