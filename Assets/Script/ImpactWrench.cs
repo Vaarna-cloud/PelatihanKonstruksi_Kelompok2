@@ -3,6 +3,9 @@ using UnityEngine;
 // Pasang di objek Impact Wrench (objek yang sama dengan ItemEquip).
 // Tahan klik kanan (saat wrench ada di tangan kanan) = "bor" jalan: suara bermain & objek getar bergetar.
 // Lepas klik kanan = suara berhenti & getaran berhenti. Mekanik ini TERPISAH dari ItemEquip/Inventaris.
+// PSEUDO-HAPTIC (komponen pilihan B, Pertemuan 4): tidak ada aktuator/motor getar sama sekali.
+// Sensasi getaran alat digantikan umpan balik visual (objek/tangan bergetar di layar) + audio (suara bor).
+// Besar getaran diatur lewat amplitudoPosisi, amplitudoRotasi, dan frekuensi (bisa dibandingkan saat uji).
 // Dijalankan setelah Inventaris (urutan 100) supaya getaran ditambahkan SETELAH posisi item ditempel.
 [DefaultExecutionOrder(100)]
 public class ImpactWrench : MonoBehaviour
@@ -34,7 +37,7 @@ public class ImpactWrench : MonoBehaviour
     [Tooltip("Kosong = dicari otomatis di scene.")]
     public Nyawa_Figur nyawa; // Penerima damage
 
-    [Header("Getaran")]
+    [Header("Getaran (PSEUDO-HAPTIC visual)")]
     [Tooltip("Objek yang bergetar saat mengebor (misal tangan kanan). Boleh lebih dari satu.")]
     public Transform[] objekGetar; // Objek yang digetarkan
     [Tooltip("Besar getar posisi (meter, tiap sumbu lokal). 0 = tidak bergetar posisi.")]
@@ -43,9 +46,10 @@ public class ImpactWrench : MonoBehaviour
     public Vector3 amplitudeRotasi = new Vector3(1f, 1f, 1f);
     [Min(0f)] public float frekuensi = 40f; // Kecepatan getar (makin besar makin cepat)
 
-    [Header("Suara")]
+    [Header("Suara (PSEUDO-HAPTIC audio)")]
     public AudioSource audioSource; // Kosong = ambil/buat otomatis di objek ini
     public AudioClip suaraBor; // Suara selama klik kanan ditahan (boleh kosong)
+    [Range(0f, 1f)] public float volumeSuaraBor = 1f; // Volume suara bor
     [Tooltip("Centang = suara diulang terus selama ditahan (disarankan).")]
     public bool loopSuara = true;
 
@@ -84,7 +88,8 @@ public class ImpactWrench : MonoBehaviour
         if (sedangBor) ProsesDamage(); // Damage selama mengebor
     }
 
-    // Getaran ditambahkan di LateUpdate (setelah Inventaris menempel item)
+    // PSEUDO-HAPTIC visual: getaran ditambahkan di LateUpdate (setelah Inventaris menempel item)
+    // Ini pengganti getaran fisik: pemain "merasakan" lewat gerak tangan di layar, bukan lewat perangkat.
     void LateUpdate()
     {
         if (!sedangBor || objekGetar == null) return;
@@ -111,6 +116,7 @@ public class ImpactWrench : MonoBehaviour
         }
     }
 
+    // Mulai bor: nyalakan umpan balik audio pseudo-haptic (getaran visual jalan di LateUpdate)
     void MulaiBor()
     {
         sedangBor = true;
@@ -120,10 +126,12 @@ public class ImpactWrench : MonoBehaviour
         {
             audioSource.clip = suaraBor; // Set suara
             audioSource.loop = loopSuara; // Loop sesuai pilihan
+            audioSource.volume = volumeSuaraBor; // Atur volume
             audioSource.Play(); // Mulai bunyi
         }
     }
 
+    // Berhenti bor: umpan balik audio mati, getaran visual berhenti (dikembalikan di Update)
     void HentikanBor()
     {
         sedangBor = false;

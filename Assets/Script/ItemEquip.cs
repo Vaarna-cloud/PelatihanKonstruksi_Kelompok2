@@ -38,7 +38,9 @@ public class ItemEquip : MonoBehaviour
 
     [Header("Suara (Opsional)")]
     public AudioClip suaraAmbil; // Suara saat diambil
+    [Range(0f, 1f)] public float volumeSuaraAmbil = 1f; // Volume suara ambil
     public AudioClip suaraLepas; // Suara saat dilepas
+    [Range(0f, 1f)] public float volumeSuaraLepas = 1f; // Volume suara lepas
 
     [Header("Referensi Fisika")]
     public Rigidbody rb; // Rigidbody item (kosong = dicari otomatis)

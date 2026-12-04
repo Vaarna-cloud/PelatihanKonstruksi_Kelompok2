@@ -77,6 +77,7 @@ public class Penggerak_Figur : MonoBehaviour
     // ===== Data untuk sistem Nyawa_Figur =====
     public bool DiTanah { get; private set; }                    // Status apakah karakter menginjak tanah
     public float KecepatanJatuhTerakhir { get; private set; }    // Kecepatan saat menghantam tanah (untuk damage)
+    public float KecepatanTurun { get { return Mathf.Max(0f, -velocityY); } } // Kecepatan jatuh SAAT INI (m/s, 0 jika naik) untuk suara jatuh
 
     void Start()
     {

@@ -81,9 +81,13 @@ public class SistemLanyard : MonoBehaviour
     [Header("Suara (Opsional)")]
     public AudioSource audioSource; // Kosong = pakai AudioSource milik Inventaris
     public AudioClip suaraAmbilSumber; // Sumber dipasang ke FBH
+    [Range(0f, 1f)] public float volumeSuaraAmbilSumber = 1f; // Volume suara Sumber dipasang
     public AudioClip suaraLepasSumber; // Sumber dicopot dari FBH
+    [Range(0f, 1f)] public float volumeSuaraLepasSumber = 1f; // Volume suara Sumber dicopot
     public AudioClip suaraAmbilTujuan; // Tujuan dipasang ke FBH
+    [Range(0f, 1f)] public float volumeSuaraAmbilTujuan = 1f; // Volume suara Tujuan dipasang
     public AudioClip suaraLepasTujuan; // Tujuan dicopot dari FBH
+    [Range(0f, 1f)] public float volumeSuaraLepasTujuan = 1f; // Volume suara Tujuan dicopot
 
     // Daftar semua lanyard aktif di scene (supaya tombol T/Y & DeteksiInteraksi bisa mengatur semuanya)
     private static readonly List<SistemLanyard> daftar = new List<SistemLanyard>();
@@ -309,22 +313,22 @@ public class SistemLanyard : MonoBehaviour
     }
 
     // Pasang ujung ke FBH (Sumber & Tujuan sama): kinematic, collider mati
-    void PasangKeFBH(Ujung u, AudioClip suara)
+    void PasangKeFBH(Ujung u, AudioClip suara, float volume)
     {
         u.mode = Mode.FBH;
         u.lifeline = null;
         SetFisikaUjung(u, true, false);
-        PutarSuara(suara);
+        PutarSuara(suara, volume);
     }
 
     // Copot ujung dari FBH jadi benda lepas (fisika nyala)
-    void LepasDariFBH(Ujung u, AudioClip suara)
+    void LepasDariFBH(Ujung u, AudioClip suara, float volume)
     {
         u.mode = Mode.Bebas;
         SetFisikaUjung(u, false, true);
         if (u.rb != null) u.rb.velocity = Vector3.zero;
         AbaikanPemain(u, true);
-        PutarSuara(suara);
+        PutarSuara(suara, volume);
     }
 
     // FBH dicopot paksa dari pemain (fisika FBH nyala; ujung yang menempel tetap kinematic & ikut FBH)
@@ -358,14 +362,14 @@ public class SistemLanyard : MonoBehaviour
             foreach (var l in daftar)
             {
                 if (l == null || !l.Siap || l.tujuan.mode != Mode.Bebas || !l.LiputanTujuan(hit.collider)) continue;
-                l.PasangKeFBH(l.tujuan, l.suaraAmbilTujuan); // Pasang Tujuan yang ditatap
+                l.PasangKeFBH(l.tujuan, l.suaraAmbilTujuan, l.volumeSuaraAmbilTujuan); // Pasang Tujuan yang ditatap
                 return;
             }
         }
 
         foreach (var l in daftar) // Tidak menatap Tujuan: copot satu (prioritas bebas, urut dari pertama)
         {
-            if (l != null && l.Siap && l.tujuan.mode == Mode.FBH) { l.LepasDariFBH(l.tujuan, l.suaraLepasTujuan); return; }
+            if (l != null && l.Siap && l.tujuan.mode == Mode.FBH) { l.LepasDariFBH(l.tujuan, l.suaraLepasTujuan, l.volumeSuaraLepasTujuan); return; }
         }
     }
 
@@ -378,7 +382,7 @@ public class SistemLanyard : MonoBehaviour
         {
             if (l == null || !l.Siap || !l.SumberDiTanganIni()) continue;
             inventaris.PindahkanDariTangan(l.sumber.item);
-            l.PasangKeFBH(l.sumber, l.suaraAmbilSumber);
+            l.PasangKeFBH(l.sumber, l.suaraAmbilSumber, l.volumeSuaraAmbilSumber);
             return;
         }
 
@@ -391,7 +395,7 @@ public class SistemLanyard : MonoBehaviour
             if (inventaris.peganganTanganKanan == l.sumber.item) // Berhasil masuk tangan
             {
                 l.sumber.mode = Mode.Tangan;
-                l.PutarSuara(l.suaraLepasSumber);
+                l.PutarSuara(l.suaraLepasSumber, l.volumeSuaraLepasSumber);
             }
             return;
         }
@@ -451,7 +455,7 @@ public class SistemLanyard : MonoBehaviour
         //    Prioritas: FBH longgar -> Tujuan longgar -> Sumber longgar -> semua rapat (pemain tertahan)
         if (!rapatFBH) { CopotFBHPaksa(); return; }
 
-        if (!tujuan.rapat) { LepasDariFBH(tujuan, suaraLepasTujuan); return; }
+        if (!tujuan.rapat) { LepasDariFBH(tujuan, suaraLepasTujuan, volumeSuaraLepasTujuan); return; }
 
         if (!sumber.rapat) // Sumber copot dari Lifeline, jadi benda berfisika dan diseret pemain
         {
@@ -552,10 +556,10 @@ public class SistemLanyard : MonoBehaviour
     }
 
     // Fungsi untuk memutar suara
-    void PutarSuara(AudioClip clip)
+    void PutarSuara(AudioClip clip, float volume)
     {
         AudioSource src = audioSource != null ? audioSource : (inventaris != null ? inventaris.audioSource : null);
         if (clip == null || src == null) return;
-        src.PlayOneShot(clip);
+        src.PlayOneShot(clip, volume); // Sesuai volume field
     }
 }

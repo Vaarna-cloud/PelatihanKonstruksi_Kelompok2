@@ -259,7 +259,9 @@ MonoBehaviour:
   offsetLemparPosisi: {x: 0, y: 0, z: 0.8}
   offsetLemparRotasi: {x: 90, y: 0, z: 0}
   suaraAmbil: {fileID: 0}
+  volumeSuaraAmbil: 1
   suaraLepas: {fileID: 0}
+  volumeSuaraLepas: 1
   rb: {fileID: 176494182}
   daftarCollider:
   - {fileID: 1625455713}
@@ -1635,7 +1637,17 @@ MonoBehaviour:
   inventaris: {fileID: 1321907348}
   audioSource: {fileID: 1321907345}
   suaraImpactTanpaHelm: {fileID: 0}
+  volumeSuaraImpactTanpaHelm: 1
   suaraImpactDenganHelm: {fileID: 0}
+  volumeSuaraImpactDenganHelm: 1
+  suaraKenaDamage: {fileID: 8300000, guid: d2b60dcf1784ab74ea1bd582cf7e8002, type: 3}
+  volumeSuaraKenaDamage: 1
+  suaraJatuh: {fileID: 8300000, guid: b4c8a0658b58ee14f83c551164c6fb2e, type: 3}
+  volumeSuaraJatuh: 1
+  loopSuaraJatuh: 1
+  ambangDamageSuaraJatuh: 20
+  suaraMati: {fileID: 8300000, guid: bb14576ac606a7b4085a7ec111d911e6, type: 3}
+  volumeSuaraMati: 1
   gambarEfekDamage: {fileID: 136408719}
   lamaEfek: 0.3
   opasitasEfek: 0.3
@@ -3493,7 +3505,9 @@ MonoBehaviour:
   offsetLemparPosisi: {x: 0, y: 0.1, z: 0.5}
   offsetLemparRotasi: {x: 0, y: 0, z: 90}
   suaraAmbil: {fileID: 0}
+  volumeSuaraAmbil: 1
   suaraLepas: {fileID: 0}
+  volumeSuaraLepas: 1
   rb: {fileID: 2714660056166092818}
   daftarCollider:
   - {fileID: 2714660056166092819}
@@ -4213,7 +4227,9 @@ MonoBehaviour:
   offsetLemparPosisi: {x: 0, y: 0, z: 1}
   offsetLemparRotasi: {x: 0, y: -90, z: 0}
   suaraAmbil: {fileID: 0}
+  volumeSuaraAmbil: 1
   suaraLepas: {fileID: 0}
+  volumeSuaraLepas: 1
   rb: {fileID: 7819710201750685836}
   daftarCollider:
   - {fileID: 7819710201750685837}
@@ -4372,7 +4388,9 @@ MonoBehaviour:
   offsetLemparPosisi: {x: -0.5, y: 0, z: 0}
   offsetLemparRotasi: {x: 0, y: 0, z: 0}
   suaraAmbil: {fileID: 0}
+  volumeSuaraAmbil: 1
   suaraLepas: {fileID: 0}
+  volumeSuaraLepas: 1
   rb: {fileID: 8079330686493456801}
   daftarCollider:
   - {fileID: 8079330686493456802}
@@ -4469,7 +4487,9 @@ MonoBehaviour:
   offsetLemparPosisi: {x: -0.2, y: 0, z: 0.4}
   offsetLemparRotasi: {x: 0, y: 0, z: 0}
   suaraAmbil: {fileID: 0}
+  volumeSuaraAmbil: 1
   suaraLepas: {fileID: 0}
+  volumeSuaraLepas: 1
   rb: {fileID: 8234793732947365021}
   daftarCollider:
   - {fileID: 8234793732947365022}
@@ -4560,7 +4580,9 @@ MonoBehaviour:
   offsetLemparPosisi: {x: -0.5, y: 0, z: 0}
   offsetLemparRotasi: {x: 0, y: 0, z: 0}
   suaraAmbil: {fileID: 0}
+  volumeSuaraAmbil: 1
   suaraLepas: {fileID: 0}
+  volumeSuaraLepas: 1
   rb: {fileID: 8286511950995347833}
   daftarCollider:
   - {fileID: 8286511950995347834}
@@ -4719,7 +4741,9 @@ MonoBehaviour:
   offsetLemparPosisi: {x: -0.2, y: 0, z: 0.4}
   offsetLemparRotasi: {x: 0, y: 0, z: 0}
   suaraAmbil: {fileID: 0}
+  volumeSuaraAmbil: 1
   suaraLepas: {fileID: 0}
+  volumeSuaraLepas: 1
   rb: {fileID: 9005677155365737777}
   daftarCollider:
   - {fileID: 9005677155365737778}
@@ -4810,7 +4834,9 @@ MonoBehaviour:
   offsetLemparPosisi: {x: 0, y: 0, z: 0.3}
   offsetLemparRotasi: {x: -90, y: 90, z: 0}
   suaraAmbil: {fileID: 0}
+  volumeSuaraAmbil: 1
   suaraLepas: {fileID: 0}
+  volumeSuaraLepas: 1
   rb: {fileID: 9009572183395909639}
   daftarCollider:
   - {fileID: 9009572183395909640}
@@ -4932,7 +4958,9 @@ MonoBehaviour:
   offsetLemparPosisi: {x: 0, y: 0, z: 0.3}
   offsetLemparRotasi: {x: -90, y: 0, z: 0}
   suaraAmbil: {fileID: 0}
+  volumeSuaraAmbil: 1
   suaraLepas: {fileID: 0}
+  volumeSuaraLepas: 1
   rb: {fileID: 9098680237601830980}
   daftarCollider:
   - {fileID: 9098680237601830981}

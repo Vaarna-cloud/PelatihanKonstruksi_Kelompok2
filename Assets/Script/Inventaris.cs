@@ -100,7 +100,7 @@ public class Inventaris : MonoBehaviour
             pouchTerlepas = false; // Tandai tas sudah dipakai lagi
             SetFisika(item, true); // Matikan fisika
             IgnoreCollisionPemain(item, true); // Abaikan tabrakan dengan pemain
-            PutarSuara(item.suaraAmbil); // Mainkan suara ambil
+            PutarSuara(item.suaraAmbil, item.volumeSuaraAmbil); // Mainkan suara ambil
             return;
         }
 
@@ -113,7 +113,7 @@ public class Inventaris : MonoBehaviour
 
         SetFisika(item, true); // Matikan fisika karena dipegang
         IgnoreCollisionPemain(item, true); // Abaikan tabrakan dengan pemain
-        PutarSuara(item.suaraAmbil); // Mainkan suara
+        PutarSuara(item.suaraAmbil, item.volumeSuaraAmbil); // Mainkan suara
     }
 
     // ===== UNEQUIP =====
@@ -157,7 +157,7 @@ public class Inventaris : MonoBehaviour
     {
         if (item == null || peganganTanganKanan != item) return; // Harus item yang ada di tangan
         peganganTanganKanan = null; // Kosongkan tangan
-        PutarSuara(item.suaraLepas); // Suara lepas
+        PutarSuara(item.suaraLepas, item.volumeSuaraLepas); // Suara lepas
     }
 
     // Fungsi khusus untuk melepas tas (karena isinya harus tetap menempel)
@@ -193,7 +193,7 @@ public class Inventaris : MonoBehaviour
         }
 
         pouchTerlepas = true; // Tandai tas sedang dilepas
-        PutarSuara(p.suaraLepas); // Suara lepas
+        PutarSuara(p.suaraLepas, p.volumeSuaraLepas); // Suara lepas
     }
 
     // Fungsi umum untuk melempar item biasa
@@ -222,7 +222,7 @@ public class Inventaris : MonoBehaviour
             item.rb.velocity = arah * item.kekuatanLempar;
         }
 
-        PutarSuara(item.suaraLepas); // Suara lepas
+        PutarSuara(item.suaraLepas, item.volumeSuaraLepas); // Suara lepas
     }
 
     // ===== SWAP POUCH (SISTEM ROTASI ANTREAN) =====
@@ -270,10 +270,10 @@ public class Inventaris : MonoBehaviour
     }
 
     // Fungsi untuk memutar suara
-    void PutarSuara(AudioClip clip)
+    void PutarSuara(AudioClip clip, float volume)
     {
         if (clip == null || audioSource == null) return; // Jika tidak ada suara, keluar
-        audioSource.PlayOneShot(clip); // Putar suara sekali
+        audioSource.PlayOneShot(clip, volume); // Putar suara sekali (sesuai volume item)
     }
 
     // Fungsi untuk mengabaikan tabrakan antara item dan pemain
