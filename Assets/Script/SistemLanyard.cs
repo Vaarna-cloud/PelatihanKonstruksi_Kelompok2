@@ -91,6 +91,7 @@ public class SistemLanyard : MonoBehaviour
     private LineRenderer lr; // LineRenderer tali
     private CharacterController controller; // CharacterController pemain
     private bool fbhDipakaiSebelumnya; // Untuk mendeteksi FBH baru lepas
+    private float waktuTertahan = -999f; // Waktu terakhir pemain benar-benar tertahan tali
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetStatic() { daftar.Clear(); } // Jaga-jaga kalau Domain Reload dimatikan
@@ -219,6 +220,14 @@ public class SistemLanyard : MonoBehaviour
     }
 
     // ================= FUNGSI UNTUK SCRIPT LAIN (DeteksiInteraksi) =================
+    // Pemain sedang menggantung di lanyard mana pun? (Sumber di Lifeline + Tujuan di FBH, semua rapat, tali kencang)
+    // Jeda 0.2 detik supaya tidak berkedip antar frame saat berayun
+    public static bool SedangMenggantungSemua()
+    {
+        foreach (var l in daftar) if (l != null && Time.time - l.waktuTertahan < 0.2f) return true;
+        return false;
+    }
+
     // Tangan sedang memegang Sumber milik lanyard mana pun?
     public static bool SumberDiTanganSemua()
     {
@@ -454,7 +463,7 @@ public class SistemLanyard : MonoBehaviour
             return;
         }
 
-        if (tahanPlayer) TahanPlayer(pS, pT); // Semua rapat: pemain tertahan
+        if (tahanPlayer) { waktuTertahan = Time.time; TahanPlayer(pS, pT); } // Semua rapat: pemain tertahan (catat waktunya)
     }
 
     // Tahan pemain di dalam bola berjari-jari batasJarakTali dari Sumber (3D: jatuh pun tertahan dan berayun)

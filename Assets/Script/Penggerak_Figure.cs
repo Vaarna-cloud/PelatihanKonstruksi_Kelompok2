@@ -29,7 +29,11 @@ public class Penggerak_Figur : MonoBehaviour
 
     [Header("Mouse")]
     public float sensitivitasMouse = 2f;                          // Seberapa sensitif gerakan mouse
-    public KeyCode tombolMenoleh = KeyCode.Mouse0;               // Tahan klik kiri untuk menoleh
+    public KeyCode tombolMenoleh = KeyCode.Mouse0;               // Tahan klik kiri untuk menoleh (dipakai kalau kursor di tengah dimatikan)
+    [Tooltip("Centang = kursor dikunci di tengah & disembunyikan, menoleh otomatis tanpa klik. Kosong = menoleh dengan tahan klik kiri.")]
+    public bool kursorDiTengah = true;                           // Mode kursor terkunci di tengah
+    [Tooltip("Tombol melepas kursor (misal untuk klik UI). Klik kiri di game untuk mengunci lagi.")]
+    public KeyCode tombolLepasKursor = KeyCode.Escape;           // Lepas kunci kursor
 
     [Header("Batas Kepala")]
     public float batasAtasKepala = -80f;                         // Batas maksimal mendongak (derajat)
@@ -88,6 +92,8 @@ public class Penggerak_Figur : MonoBehaviour
 
         controller.slopeLimit = batasSudutTanjakan;              // Atur batas tanjakan sesuai field
 
+        if (kursorDiTengah) KunciKursor(true);                   // Mulai dengan kursor terkunci di tengah
+
         if (kepala != null)
         {
             pitchKepala = kepala.localEulerAngles.x;             // Ambil rotasi awal kepala
@@ -101,7 +107,15 @@ public class Penggerak_Figur : MonoBehaviour
     void Update()
     {
         // --- 1. Menoleh dengan mouse ---
-        if (Input.GetKey(tombolMenoleh))
+        if (kursorDiTengah) // Mode kursor di tengah: lepas/kunci kursor
+        {
+            if (Input.GetKeyDown(tombolLepasKursor)) KunciKursor(false); // Lepas kursor
+            else if (Cursor.lockState != CursorLockMode.Locked && Input.GetMouseButtonDown(0)) KunciKursor(true); // Klik = kunci lagi
+        }
+
+        // Menoleh: kursor terkunci = selalu menoleh; mode lama = tahan klik kiri
+        bool menoleh = kursorDiTengah ? Cursor.lockState == CursorLockMode.Locked : Input.GetKey(tombolMenoleh);
+        if (menoleh)
         {
             float mouseX = Input.GetAxis("Mouse X") * sensitivitasMouse; // Baca gerakan mouse X
             float mouseY = Input.GetAxis("Mouse Y") * sensitivitasMouse; // Baca gerakan mouse Y
@@ -219,6 +233,13 @@ public class Penggerak_Figur : MonoBehaviour
             velocityY = -2f;                                     // Reset kecepatan vertikal
             waktuDiUdara = 0f;                                   // Reset timer udara
         }
+    }
+
+    // Kunci/lepas kursor di tengah layar
+    void KunciKursor(bool kunci)
+    {
+        Cursor.lockState = kunci ? CursorLockMode.Locked : CursorLockMode.None; // Kunci ke tengah / bebas
+        Cursor.visible = !kunci;                                 // Sembunyikan kursor saat terkunci
     }
 
     // ===== Area panjat: dipanggil AreaPanjat saat pemain masuk/keluar =====

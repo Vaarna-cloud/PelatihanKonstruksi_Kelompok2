@@ -1,0 +1,187 @@
+using UnityEngine;
+
+// Pasang di objek Impact Wrench (objek yang sama dengan ItemEquip).
+// Tahan klik kanan (saat wrench ada di tangan kanan) = "bor" jalan: suara bermain & objek getar bergetar.
+// Lepas klik kanan = suara berhenti & getaran berhenti. Mekanik ini TERPISAH dari ItemEquip/Inventaris.
+// Dijalankan setelah Inventaris (urutan 100) supaya getaran ditambahkan SETELAH posisi item ditempel.
+[DefaultExecutionOrder(100)]
+public class ImpactWrench : MonoBehaviour
+{
+    [Header("Referensi")]
+    [Tooltip("Kosong = dicari otomatis di scene.")]
+    public Inventaris inventaris; // Untuk cek wrench sedang di tangan kanan
+    [Tooltip("Kosong = ambil ItemEquip di objek ini.")]
+    public ItemEquip item; // ItemEquip milik wrench ini
+
+    [Header("Kontrol")]
+    public KeyCode tombolBor = KeyCode.Mouse1; // Tahan klik kanan untuk mengebor
+    [Tooltip("Centang = hanya bisa mengebor saat wrench dipegang di tangan kanan.")]
+    public bool wajibDipegang = true;
+
+    [System.Serializable]
+    public class AturanSlot
+    {
+        public ItemEquip.JenisSlot slot; // Slot wajib (kalau kosong saat mengebor = kena damage)
+        [Min(0f)] public float damagePerInterval = 5f; // Damage tiap interval jika slot ini kosong
+    }
+
+    [Header("Bahaya (Damage Saat Mengebor)")]
+    [Tooltip("Satu slot = satu aturan. Slot yang KOSONG saat mengebor memberi damage. Slot terisi = aman.")]
+    public AturanSlot[] aturanSlot; // Daftar slot wajib + damage-nya
+    [Tooltip("Centang = damage langsung kena sekali saat mulai mengebor.")]
+    public bool damageOnContact = true; // Berlaku untuk semua slot
+    [Min(0.01f)] public float intervalDamage = 1f; // Tiap berapa detik damage diberikan (sama untuk semua slot)
+    [Tooltip("Kosong = dicari otomatis di scene.")]
+    public Nyawa_Figur nyawa; // Penerima damage
+
+    [Header("Getaran")]
+    [Tooltip("Objek yang bergetar saat mengebor (misal tangan kanan). Boleh lebih dari satu.")]
+    public Transform[] objekGetar; // Objek yang digetarkan
+    [Tooltip("Besar getar posisi (meter, tiap sumbu lokal). 0 = tidak bergetar posisi.")]
+    public Vector3 amplitudePosisi = new Vector3(0.005f, 0.005f, 0.005f);
+    [Tooltip("Besar getar rotasi (derajat, tiap sumbu lokal). 0 = tidak bergetar rotasi.")]
+    public Vector3 amplitudeRotasi = new Vector3(1f, 1f, 1f);
+    [Min(0f)] public float frekuensi = 40f; // Kecepatan getar (makin besar makin cepat)
+
+    [Header("Suara")]
+    public AudioSource audioSource; // Kosong = ambil/buat otomatis di objek ini
+    public AudioClip suaraBor; // Suara selama klik kanan ditahan (boleh kosong)
+    [Tooltip("Centang = suara diulang terus selama ditahan (disarankan).")]
+    public bool loopSuara = true;
+
+    private bool sedangBor = false; // Status bor sekarang
+    private Vector3[] offsetPosisiTerakhir; // Getar posisi yang sedang menempel (untuk dikembalikan)
+    private Quaternion[] offsetRotasiTerakhir; // Getar rotasi yang sedang menempel (untuk dikembalikan)
+    private float acak; // Biji acak supaya getarnya tidak selalu sama
+    private float timerDamage = 0f; // Akumulator interval damage
+
+    void Awake()
+    {
+        if (item == null) item = GetComponent<ItemEquip>(); // Cari ItemEquip otomatis
+        if (inventaris == null) inventaris = FindObjectOfType<Inventaris>(); // Cari Inventaris otomatis
+        if (nyawa == null) nyawa = FindObjectOfType<Nyawa_Figur>(); // Cari Nyawa otomatis
+        if (audioSource == null) audioSource = GetComponent<AudioSource>(); // Cari AudioSource otomatis
+        if (audioSource == null && suaraBor != null) audioSource = gameObject.AddComponent<AudioSource>(); // Buat jika perlu
+        if (audioSource != null) audioSource.playOnAwake = false; // Jangan bunyi sendiri
+
+        int n = objekGetar != null ? objekGetar.Length : 0;
+        offsetPosisiTerakhir = new Vector3[n];
+        offsetRotasiTerakhir = new Quaternion[n];
+        for (int i = 0; i < n; i++) offsetRotasiTerakhir[i] = Quaternion.identity;
+        acak = Random.value * 100f; // Biji acak
+    }
+
+    void Update()
+    {
+        KembalikanGetar(); // Buang getar frame lalu (sebelum frame ini dihitung)
+
+        bool bolehBor = !wajibDipegang || (inventaris != null && item != null && inventaris.peganganTanganKanan == item);
+        bool mau = bolehBor && Input.GetKey(tombolBor); // Tombol ditahan & syarat terpenuhi
+
+        if (mau && !sedangBor) MulaiBor(); // Baru mulai
+        else if (!mau && sedangBor) HentikanBor(); // Baru berhenti
+
+        if (sedangBor) ProsesDamage(); // Damage selama mengebor
+    }
+
+    // Getaran ditambahkan di LateUpdate (setelah Inventaris menempel item)
+    void LateUpdate()
+    {
+        if (!sedangBor || objekGetar == null) return;
+
+        float t = Time.time * frekuensi; // Waktu getar
+        for (int i = 0; i < objekGetar.Length; i++)
+        {
+            Transform o = objekGetar[i];
+            if (o == null) continue;
+
+            // Getar acak halus (-1..1) per sumbu, beda tiap objek
+            float s = acak + i * 17f;
+            Vector3 pos = new Vector3(Acak(t, s), Acak(t, s + 5f), Acak(t, s + 10f));
+            Vector3 rot = new Vector3(Acak(t, s + 15f), Acak(t, s + 20f), Acak(t, s + 25f));
+
+            Vector3 offP = Vector3.Scale(pos, amplitudePosisi); // Getar posisi (lokal)
+            Quaternion offR = Quaternion.Euler(Vector3.Scale(rot, amplitudeRotasi)); // Getar rotasi (lokal)
+
+            o.localPosition += offP; // Terapkan posisi
+            o.localRotation = o.localRotation * offR; // Terapkan rotasi
+
+            offsetPosisiTerakhir[i] = offP; // Simpan untuk dikembalikan
+            offsetRotasiTerakhir[i] = offR;
+        }
+    }
+
+    void MulaiBor()
+    {
+        sedangBor = true;
+        timerDamage = 0f; // Interval mulai dari awal
+        if (damageOnContact) Terapkan(HitungDamage()); // Damage instan saat mulai
+        if (audioSource != null && suaraBor != null)
+        {
+            audioSource.clip = suaraBor; // Set suara
+            audioSource.loop = loopSuara; // Loop sesuai pilihan
+            audioSource.Play(); // Mulai bunyi
+        }
+    }
+
+    void HentikanBor()
+    {
+        sedangBor = false;
+        if (audioSource != null && audioSource.clip == suaraBor) audioSource.Stop(); // Matikan suara
+    }
+
+    // Tambah timer, beri damage tiap interval
+    void ProsesDamage()
+    {
+        timerDamage += Time.deltaTime;
+        if (timerDamage < intervalDamage) return;
+        timerDamage -= intervalDamage;
+        Terapkan(HitungDamage());
+    }
+
+    // Jumlah damage dari semua slot wajib yang KOSONG
+    float HitungDamage()
+    {
+        if (aturanSlot == null || inventaris == null) return 0f;
+        float total = 0f;
+        foreach (AturanSlot a in aturanSlot)
+            if (a != null && !inventaris.SlotTerisi(a.slot)) total += a.damagePerInterval; // Slot kosong = kena
+        return total;
+    }
+
+    // Kirim damage ke Nyawa_Figur (sekali panggil, jadi efek layar muncul sekali)
+    void Terapkan(float damage)
+    {
+        if (damage > 0f && nyawa != null) nyawa.KurangiHealth(damage);
+    }
+
+    // Buang getar yang masih menempel supaya objek tidak melenceng/menumpuk
+    void KembalikanGetar()
+    {
+        if (objekGetar == null) return;
+        for (int i = 0; i < objekGetar.Length; i++)
+        {
+            Transform o = objekGetar[i];
+            if (o == null) continue;
+            if (offsetPosisiTerakhir[i] == Vector3.zero && offsetRotasiTerakhir[i] == Quaternion.identity) continue;
+
+            o.localPosition -= offsetPosisiTerakhir[i]; // Kembalikan posisi
+            o.localRotation = o.localRotation * Quaternion.Inverse(offsetRotasiTerakhir[i]); // Kembalikan rotasi
+            offsetPosisiTerakhir[i] = Vector3.zero;
+            offsetRotasiTerakhir[i] = Quaternion.identity;
+        }
+    }
+
+    // Nilai acak halus -1..1 dari Perlin noise
+    float Acak(float t, float seed)
+    {
+        return Mathf.PerlinNoise(t, seed) * 2f - 1f;
+    }
+
+    // Jaga-jaga: objek dimatikan saat mengebor -> bersihkan getar & suara
+    void OnDisable()
+    {
+        if (sedangBor) HentikanBor();
+        KembalikanGetar();
+    }
+}

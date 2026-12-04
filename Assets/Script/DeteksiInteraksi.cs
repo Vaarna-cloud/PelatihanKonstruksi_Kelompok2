@@ -1,5 +1,6 @@
 using UnityEngine;
 using TMPro;
+using UnityEngine.UI;
 
 public class DeteksiInteraksi : MonoBehaviour
 {
@@ -7,6 +8,12 @@ public class DeteksiInteraksi : MonoBehaviour
     public Camera kamera; // Kamera pemain
     public Inventaris inventaris; // Script Inventaris
     public TMP_Text textPrompt; // UI prompt
+
+    [Header("Titik Tengah (Crosshair)")]
+    [Tooltip("Image kecil di tengah layar sebagai penanda arah raycast. Kosong = tidak ada titik.")]
+    public Image titikTengah; // Image titik (atur ukurannya di Image sendiri)
+    public Color warnaTitik = Color.white; // Warna titik (RGB)
+    [Range(0f, 1f)] public float alphaTitik = 1f; // Opasitas titik
 
     [Header("Pengaturan Deteksi")]
     public float jarakInteraksi = 3f; // Jarak maksimal
@@ -18,6 +25,27 @@ public class DeteksiInteraksi : MonoBehaviour
     private Lifeline kandidatLifeline; // Lifeline yang ditatap (saat Sumber ada di tangan)
     private Vector3 titikTatapLifeline; // Titik di Lifeline yang ditatap
     private string pesanLanyard; // Pesan jika menatap Tujuan (null = tidak menatap Tujuan)
+
+    void Start()
+    {
+        TerapkanTitik(); // Atur titik tengah di awal
+    }
+
+    // Dipanggil juga saat nilai diubah di Inspector (saat Play, langsung terlihat)
+    void OnValidate()
+    {
+        TerapkanTitik();
+    }
+
+    // Terapkan warna & alpha ke titik tengah
+    void TerapkanTitik()
+    {
+        if (titikTengah == null) return; // Opsional
+        Color c = warnaTitik; // Ambil warna
+        c.a = alphaTitik; // Set alpha
+        titikTengah.color = c; // Terapkan
+        titikTengah.raycastTarget = false; // Titik tidak menghalangi klik UI
+    }
 
     void Update()
     {

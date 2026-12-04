@@ -14,6 +14,8 @@ public class SistemCheckpoint : MonoBehaviour
     public Penggerak_Figur penggerak;
     public KeyCode tombolTeleport = KeyCode.C; // Tombol untuk teleport
     public float cooldownTeleport = 5f; // Jeda waktu sebelum bisa teleport lagi
+    [Tooltip("Centang = teleport hanya bisa saat pemain menggantung di lanyard (semua rapat, tertahan tali).")]
+    public bool wajibMenggantung = true; // Syarat menggantung dari SistemLanyard
 
     [Header("Teleport Offset (Berlaku ke semua)")]
     public Vector3 offsetTeleportPosisi = Vector3.zero; // Geser posisi dari titik teleport
@@ -63,7 +65,11 @@ public class SistemCheckpoint : MonoBehaviour
         {
             if (indeksCheckpointAktif >= 0 && timerCooldown <= 0f)
             {
-                TeleportKeCheckpoint();
+                if (wajibMenggantung && !SistemLanyard.SedangMenggantungSemua()) // Belum menggantung = ditolak
+                {
+                    if (tampilkanDebugLog) Debug.Log("[Checkpoint] Teleport ditolak: pemain tidak sedang menggantung.");
+                }
+                else TeleportKeCheckpoint();
             }
         }
     }
