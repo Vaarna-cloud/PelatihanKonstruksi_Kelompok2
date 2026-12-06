@@ -21,14 +21,24 @@ public class DeteksiInteraksi : MonoBehaviour
     public LayerMask layerInteraksi = ~0; // Layer deteksi
     public KeyCode tombolEquip = KeyCode.E; // Tombol ambil/lepas
 
+    [Header("Tali Steel (raycast trigger)")]
+    [Tooltip("Layer tali steel (collider trigger). Kosong (Nothing) = fitur mati.")]
+    public LayerMask layerTali = 0; // Layer tali
+    [Min(0.1f)] public float jarakTali = 6f; // Jarak maksimal menatap tali (terpisah dari jarak interaksi biasa)
+    [Tooltip("Kosong = dicari otomatis di scene.")]
+    public ManajerPemasangan manajer; // Pemilik tali steel
+
     private ItemEquip kandidatEquip; // Alat yang ditatap
     private Lifeline kandidatLifeline; // Lifeline yang ditatap (saat Sumber ada di tangan)
     private Vector3 titikTatapLifeline; // Titik di Lifeline yang ditatap
     private string pesanLanyard; // Pesan jika menatap Tujuan (null = tidak menatap Tujuan)
+    private bool menatapTali; // Sedang menatap tali steel?
 
     void Start()
     {
         TerapkanTitik(); // Atur titik tengah di awal
+        if (manajer == null) manajer = FindObjectOfType<ManajerPemasangan>(); // Cari manajer otomatis
+        if (manajer != null && layerTali.value == 0) Debug.LogWarning("[DeteksiInteraksi] Layer Tali masih Nothing: tali steel tidak bisa ditatap.", this);
     }
 
     // Dipanggil juga saat nilai diubah di Inspector (saat Play, langsung terlihat)
@@ -54,12 +64,22 @@ public class DeteksiInteraksi : MonoBehaviour
         kandidatEquip = null; // Reset
         kandidatLifeline = null; // Reset
         pesanLanyard = null; // Reset
+        menatapTali = false; // Reset
 
         Vector3 asal = kamera.transform.position; // Titik awal
         Vector3 arah = kamera.transform.forward; // Arah tembak
 
-        if (Physics.SphereCast(asal, radiusDeteksi, arah, out RaycastHit hit,
-                               jarakInteraksi, layerInteraksi, QueryTriggerInteraction.Ignore))
+        bool adaHit = Physics.SphereCast(asal, radiusDeteksi, arah, out RaycastHit hit,
+                               jarakInteraksi, layerInteraksi, QueryTriggerInteraction.Ignore);
+
+        // Tali steel (trigger): dicek terpisah dengan jarak sendiri
+        if (manajer != null && layerTali.value != 0 && manajer.TaliTerlihat &&
+            Physics.Raycast(asal, arah, out RaycastHit hitTali, jarakTali, layerTali, QueryTriggerInteraction.Collide))
+        {
+            if (manajer.MilikTali(hitTali.collider.transform)) menatapTali = true; // Tali yang ditatap
+        }
+
+        if (adaHit)
         {
             // Cek Tujuan lanyard dulu (Tujuan bukan ItemEquip)
             pesanLanyard = SistemLanyard.PesanTatapSemua(hit.collider);
@@ -92,6 +112,8 @@ public class DeteksiInteraksi : MonoBehaviour
 
         if (Input.GetKeyDown(tombolEquip)) // E ditekan
         {
+            if (menatapTali) { manajer.CopotTali(); return; } // Lepas tali steel
+
             if (pesanLanyard != null)
                 return; // Menatap Tujuan: E tidak melakukan apa-apa (Tujuan diatur lewat tombolnya sendiri)
 
@@ -108,7 +130,12 @@ public class DeteksiInteraksi : MonoBehaviour
     {
         if (textPrompt == null) return; // Guard
 
-        if (pesanLanyard != null) // Menatap Tujuan
+        if (menatapTali) // Menatap tali steel
+        {
+            textPrompt.gameObject.SetActive(true); // Muncul
+            textPrompt.text = manajer.PesanTali(tombolEquip);
+        }
+        else if (pesanLanyard != null) // Menatap Tujuan
         {
             textPrompt.gameObject.SetActive(true); // Muncul
             textPrompt.text = pesanLanyard;

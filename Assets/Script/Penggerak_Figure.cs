@@ -35,6 +35,10 @@ public class Penggerak_Figur : MonoBehaviour
     [Tooltip("Tombol melepas kursor (misal untuk klik UI). Klik kiri di game untuk mengunci lagi.")]
     public KeyCode tombolLepasKursor = KeyCode.Escape;           // Lepas kunci kursor
 
+    [Header("Tahanan Pandangan (PSEUDO-HAPTIC saat membaut)")]
+    [Tooltip("Seberapa berat pandangan saat ditahan: 0 = bebas, 1 = terkunci total. Ditahan oleh ImpactWrench saat membaut.")]
+    [Range(0f, 1f)] public float kekuatanTahanPandang = 1f;      // Kekuatan tahanan (1 = terkunci)
+
     [Header("Batas Kepala")]
     public float batasAtasKepala = -80f;                         // Batas maksimal mendongak (derajat)
     public float batasBawahKepala = 80f;                         // Batas maksimal menunduk (derajat)
@@ -54,6 +58,7 @@ public class Penggerak_Figur : MonoBehaviour
     private float yawFigure = 0f;                                // Rotasi horizontal badan (kiri/kanan)
     private float velocityY = 0f;                                // Kecepatan vertikal (untuk jatuh/lompat)
     private float waktuDiUdara = 0f;                             // Waktu selama berada di udara
+    private bool tahanPandang = false;                           // Pandangan sedang ditahan?
 
     // ===== Ayunan tali lanyard (pendulum) =====
     [Header("Ayunan Tali (Lanyard)")]
@@ -118,8 +123,8 @@ public class Penggerak_Figur : MonoBehaviour
         bool menoleh = kursorDiTengah ? Cursor.lockState == CursorLockMode.Locked : Input.GetKey(tombolMenoleh);
         if (menoleh)
         {
-            float mouseX = Input.GetAxis("Mouse X") * sensitivitasMouse; // Baca gerakan mouse X
-            float mouseY = Input.GetAxis("Mouse Y") * sensitivitasMouse; // Baca gerakan mouse Y
+            float mouseX = Input.GetAxis("Mouse X") * sensitivitasMouse * PengaliPandang; // Baca gerakan mouse X
+            float mouseY = Input.GetAxis("Mouse Y") * sensitivitasMouse * PengaliPandang; // Baca gerakan mouse Y
 
             yawFigure += mouseX;                                 // Putar badan horizontal
             pitchKepala = Mathf.Clamp(pitchKepala - mouseY, batasAtasKepala, batasBawahKepala); // Putar kepala vertikal (dibatasi)
@@ -236,6 +241,12 @@ public class Penggerak_Figur : MonoBehaviour
         }
     }
 
+    // Pengali gerak pandangan: 1 = bebas, 0 = terkunci (dipengaruhi tahanan)
+    private float PengaliPandang { get { return tahanPandang ? 1f - Mathf.Clamp01(kekuatanTahanPandang) : 1f; } }
+
+    // Tahan/lepas pandangan (dipanggil ImpactWrench saat membaut) - pseudo-haptic: tangan "berat"
+    public void TahanPandang(bool aktif) { tahanPandang = aktif; }
+
     // Kunci/lepas kursor di tengah layar
     void KunciKursor(bool kunci)
     {
@@ -296,12 +307,12 @@ public class Penggerak_Figur : MonoBehaviour
     }
 
     // Fungsi untuk menambah yaw (dipanggil Snap Turn)
-    public void TambahYaw(float derajat) { yawFigure += derajat; }
+    public void TambahYaw(float derajat) { yawFigure += derajat * PengaliPandang; }
 
     // Fungsi untuk menambah pitch (dipanggil Pitch Tombol)
     public void TambahPitch(float derajat)
     {
-        pitchKepala = Mathf.Clamp(pitchKepala + derajat, batasAtasKepala, batasBawahKepala); // Batasi pitch
+        pitchKepala = Mathf.Clamp(pitchKepala + derajat * PengaliPandang, batasAtasKepala, batasBawahKepala); // Batasi pitch
         if (kepala != null) kepala.localRotation = Quaternion.Euler(pitchKepala, 0f, 0f); // Terapkan ke kepala
     }
 

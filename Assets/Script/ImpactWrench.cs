@@ -1,4 +1,5 @@
 using UnityEngine;
+using TMPro;
 
 // Pasang di objek Impact Wrench (objek yang sama dengan ItemEquip).
 // Tahan klik kanan (saat wrench ada di tangan kanan) = "bor" jalan: suara bermain & objek getar bergetar.
@@ -37,6 +38,21 @@ public class ImpactWrench : MonoBehaviour
     [Tooltip("Kosong = dicari otomatis di scene.")]
     public Nyawa_Figur nyawa; // Penerima damage
 
+    [Header("Pemasangan Steel (Zona Baut)")]
+    [Tooltip("Kosong = dicari otomatis di scene.")]
+    public ManajerPemasangan manajer; // Pengatur alur pemasangan
+    [Tooltip("Kosong = dicari otomatis di scene.")]
+    public Penggerak_Figur penggerak; // Untuk menahan pandangan saat membaut
+    [Tooltip("Kosong = Camera.main.")]
+    public Camera kamera; // Asal raycast zona
+    [Tooltip("Layer tempat collider ujung steel (kotak hijau) berada.")]
+    public LayerMask layerZona = 0; // Layer zona
+    [Min(0.1f)] public float jarakZona = 3f; // Jarak raycast zona
+    [Min(0.001f)] public float intervalPoin = 0.01f; // Tiap berapa detik poin bertambah
+    [Min(0f)] public float poinPerInterval = 1f; // Poin tiap interval (target ada di TempatPasang)
+    public TMP_Text textProgres; // Teks progres / pesan (kosong = tidak tampil)
+    public string pesanTidakCocok = "tidak cocok, pindah ke posisi lain"; // Pesan saat steel tidak cocok
+
     [Header("Getaran (PSEUDO-HAPTIC visual)")]
     [Tooltip("Objek yang bergetar saat mengebor (misal tangan kanan). Boleh lebih dari satu.")]
     public Transform[] objekGetar; // Objek yang digetarkan
@@ -58,12 +74,16 @@ public class ImpactWrench : MonoBehaviour
     private Quaternion[] offsetRotasiTerakhir; // Getar rotasi yang sedang menempel (untuk dikembalikan)
     private float acak; // Biji acak supaya getarnya tidak selalu sama
     private float timerDamage = 0f; // Akumulator interval damage
+    private float timerPoin = 0f; // Akumulator interval poin
 
     void Awake()
     {
         if (item == null) item = GetComponent<ItemEquip>(); // Cari ItemEquip otomatis
         if (inventaris == null) inventaris = FindObjectOfType<Inventaris>(); // Cari Inventaris otomatis
         if (nyawa == null) nyawa = FindObjectOfType<Nyawa_Figur>(); // Cari Nyawa otomatis
+        if (manajer == null) manajer = FindObjectOfType<ManajerPemasangan>(); // Cari manajer otomatis
+        if (penggerak == null) penggerak = FindObjectOfType<Penggerak_Figur>(); // Cari penggerak otomatis
+        if (kamera == null) kamera = Camera.main; // Kamera utama
         if (audioSource == null) audioSource = GetComponent<AudioSource>(); // Cari AudioSource otomatis
         if (audioSource == null && suaraBor != null) audioSource = gameObject.AddComponent<AudioSource>(); // Buat jika perlu
         if (audioSource != null) audioSource.playOnAwake = false; // Jangan bunyi sendiri
@@ -86,6 +106,65 @@ public class ImpactWrench : MonoBehaviour
         else if (!mau && sedangBor) HentikanBor(); // Baru berhenti
 
         if (sedangBor) ProsesDamage(); // Damage selama mengebor
+        ProsesZona(bolehBor); // Baut zona yang ditatap
+    }
+
+    // Raycast ujung steel: kumpulkan poin kalau steel cocok, tahan pandangan saat membaut
+    void ProsesZona(bool bolehBor)
+    {
+        TempatPasang tempat = null; // Tempat pasang yang ditatap
+        int ujung = -1;             // Ujung yang ditatap (0 = A, 1 = B)
+        if (bolehBor && manajer != null && kamera != null &&
+            Physics.Raycast(kamera.transform.position, kamera.transform.forward, out RaycastHit hit,
+                            jarakZona, layerZona, QueryTriggerInteraction.Collide))
+        {
+            tempat = hit.collider.GetComponentInParent<TempatPasang>();
+            if (tempat != null) ujung = tempat.IndeksUjung(hit.collider);
+            if (ujung < 0) tempat = null; // Bukan collider ujung
+        }
+
+        bool tahan = false; // Pandangan ditahan?
+        string teks = null; // Teks yang ditampilkan
+
+        if (tempat != null)
+        {
+            ManajerPemasangan.HasilCek hasil = manajer.Periksa(tempat, ujung);
+
+            if (hasil == ManajerPemasangan.HasilCek.Cocok)
+            {
+                if (sedangBor) // Kumpulkan poin per interval
+                {
+                    tahan = true; // Pseudo-haptic: pandangan berat saat membaut
+                    timerPoin += Time.deltaTime;
+                    int jaga = 0; // Cegah loop panjang saat lag
+                    while (timerPoin >= intervalPoin && !tempat.Penuh(ujung) && jaga++ < 200)
+                    {
+                        timerPoin -= intervalPoin;
+                        manajer.MulaiPasang(tempat); // Poin pertama: hook terkunci, steel snap
+                        tempat.TambahPoin(ujung, poinPerInterval);
+                    }
+                }
+                teks = tempat.TeksProgres();
+            }
+            else if (hasil == ManajerPemasangan.HasilCek.Selesai) teks = tempat.TeksProgres(); // Sudah penuh
+            else if (hasil == ManajerPemasangan.HasilCek.TidakCocok) teks = pesanTidakCocok; // ID beda
+            // TidakDiSini: steel belum di tempat ini, tidak ada pesan
+
+            if (hasil != ManajerPemasangan.HasilCek.Cocok) timerPoin = 0f;
+        }
+        else timerPoin = 0f;
+
+        if (penggerak != null) penggerak.TahanPandang(tahan); // Kunci/lepas pandangan
+        TampilTeks(teks);
+    }
+
+    // Tampil/sembunyi teks progres
+    void TampilTeks(string teks)
+    {
+        if (textProgres == null) return;
+        if (string.IsNullOrEmpty(teks)) { if (textProgres.gameObject.activeSelf) textProgres.gameObject.SetActive(false); return; }
+        if (!textProgres.gameObject.activeSelf) textProgres.gameObject.SetActive(true);
+        textProgres.text = teks;
     }
 
     // PSEUDO-HAPTIC visual: getaran ditambahkan di LateUpdate (setelah Inventaris menempel item)
@@ -135,6 +214,7 @@ public class ImpactWrench : MonoBehaviour
     void HentikanBor()
     {
         sedangBor = false;
+        timerPoin = 0f; // Poin tersimpan di zona, hanya akumulator yang di-nol-kan
         if (audioSource != null && audioSource.clip == suaraBor) audioSource.Stop(); // Matikan suara
     }
 
@@ -191,5 +271,7 @@ public class ImpactWrench : MonoBehaviour
     {
         if (sedangBor) HentikanBor();
         KembalikanGetar();
+        if (penggerak != null) penggerak.TahanPandang(false); // Lepas tahanan pandangan
+        TampilTeks(null); // Sembunyikan teks
     }
 }
