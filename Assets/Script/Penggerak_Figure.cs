@@ -43,6 +43,10 @@ public class Penggerak_Figur : MonoBehaviour
     public float batasAtasKepala = -80f;                         // Batas maksimal mendongak (derajat)
     public float batasBawahKepala = 80f;                         // Batas maksimal menunduk (derajat)
 
+    [Header("Deteksi Tanah (untuk teleport)")]
+    [Tooltip("Jarak cek tanah ke bawah kaki. Dipakai teleport supaya tetap bisa walau tali menahan pemain (isGrounded false).")]
+    [Min(0f)] public float jarakProbeTanah = 0.2f;               // Jarak cek tanah ke bawah (meter)
+
     [Header("Tanjakan")]
     public float batasSudutTanjakan = 50f;                       // Batas kemiringan lantai yang bisa didaki
 
@@ -170,17 +174,17 @@ public class Penggerak_Figur : MonoBehaviour
 
         // --- 4. Membaca arah gerakan (WASD Normal) ---
         Vector3 arah = Vector3.zero;                             // Inisialisasi arah nol
-        if (Input.GetKey(tombolMaju)) arah += figure.forward;     // Tambah vektor maju
-        if (Input.GetKey(tombolMundur)) arah -= figure.forward;   // Tambah vektor mundur
-        if (Input.GetKey(tombolKanan)) arah += figure.right;      // Tambah vektor kanan
-        if (Input.GetKey(tombolKiri)) arah -= figure.right;       // Tambah vektor kiri
+        if (!GamePasang.Aktif && Input.GetKey(tombolMaju)) arah += figure.forward;     // Tambah vektor maju
+        if (!GamePasang.Aktif && Input.GetKey(tombolMundur)) arah -= figure.forward;   // Tambah vektor mundur
+        if (!GamePasang.Aktif && Input.GetKey(tombolKanan)) arah += figure.right;      // Tambah vektor kanan
+        if (!GamePasang.Aktif && Input.GetKey(tombolKiri)) arah -= figure.right;       // Tambah vektor kiri
 
         arah.y = 0f;                                             // Pastikan hanya horizontal
         Vector3 arahNormalWASD = arah.normalized;                // Normalisasi agar diagonal tidak lebih cepat
 
         // --- 5. Mengatur kecepatan gerak ---
         float kecepatanSkrg = kecepatanGerak;                    // Mulai dari kecepatan dasar
-        if (Input.GetKey(tombolPerlambat)) kecepatanSkrg *= (1f - Mathf.Clamp01(faktorPerlambat)); // Perlambat jika tahan Q
+        if (!GamePasang.Aktif && Input.GetKey(tombolPerlambat)) kecepatanSkrg *= (1f - Mathf.Clamp01(faktorPerlambat)); // Perlambat jika tahan Q
 
         // --- 5b. Area panjat ---
         daftarArea.RemoveAll(a => a == null);                    // Buang area yang sudah dihancurkan
@@ -259,7 +263,23 @@ public class Penggerak_Figur : MonoBehaviour
     public void KeluarAreaPanjat(AreaPanjat a) { daftarArea.Remove(a); }
 
     // Dianggap di tanah: menyentuh tanah ATAU sedang di area panjat (dipakai AlternatifGerak)
-    public bool DianggapDiTanah { get { return controller != null && (controller.isGrounded || AreaAktif != null); } }
+    // Di udara SEKARANG: status controller terakhir (termasuk gerakan tambahan dari SistemLanyard setelah Update ini).
+    // Beda dengan DiTanah yang dicatat sekali per frame tepat setelah Move di Update (bisa "tanah" padahal tali mengangkat pemain).
+    public bool DiUdaraSekarang { get { return controller != null && !controller.isGrounded && AreaAktif == null; } }
+
+    // Ditambah cek fisik ke bawah kaki: saat tali tegang, isGrounded bisa false padahal kaki masih di tanah
+    public bool DianggapDiTanah { get { return controller != null && (controller.isGrounded || AreaAktif != null || ProbeTanah()); } }
+
+    // Cek ada lantai (tidak terlalu miring) tepat di bawah kaki, tidak bergantung isGrounded
+    bool ProbeTanah()
+    {
+        float r = Mathf.Max(0.01f, controller.radius * 0.9f);                       // Radius bola cek (sedikit lebih kecil dari badan)
+        Vector3 pusat = figure.TransformPoint(controller.center);                   // Pusat kapsul di dunia
+        float turun = controller.height * 0.5f - r + jarakProbeTanah;               // Jarak dari pusat bola ke bawah kaki + toleransi
+        if (Physics.SphereCast(pusat, r, Vector3.down, out RaycastHit h, turun, ~0, QueryTriggerInteraction.Ignore))
+            return Vector3.Angle(h.normal, Vector3.up) <= batasSudutTanjakan;       // Lantai, bukan dinding
+        return false;
+    }
 
     // Fungsi untuk menerima dorongan dari HazardArea
     public void TerapkanDorongan(Vector3 arah, float kekuatan, float peluruhan)

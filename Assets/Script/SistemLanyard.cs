@@ -16,8 +16,8 @@ public class SistemLanyard : MonoBehaviour
     [System.Serializable]
     public class Ujung
     {
-        [Tooltip("Centang = rapat (kencang). Kosong = longgar (ujung ini yang copot saat tali ditarik melewati batas).")]
-        public bool rapat = true;
+        [Tooltip("Rapat (kencang) atau longgar (ujung ini yang copot saat tali ditarik melewati batas). Default TIDAK rapat; diatur otomatis oleh GamePasang saat dipasang dan kembali tidak rapat saat dilepas.")]
+        public bool rapat = false;
         [Tooltip("Posisi ujung tali relatif terhadap objek ini (ikut rotasi objek).")]
         public Vector3 offsetTitikTali = Vector3.zero;
         [Header("Posisi saat menempel di FBH (relatif terhadap FBH)")]
@@ -31,6 +31,7 @@ public class SistemLanyard : MonoBehaviour
         [System.NonSerialized] public Transform tf;        // Transform objek
         [System.NonSerialized] public Rigidbody rb;        // Rigidbody objek (fisika saat lepas)
         [System.NonSerialized] public Collider[] cols;     // Semua collider objek
+        [System.NonSerialized] public float waktuPasang;   // Waktu terakhir ujung ini dipasang ke FBH
     }
 
     [System.Serializable]
@@ -53,8 +54,8 @@ public class SistemLanyard : MonoBehaviour
     public Penggerak_Figur penggerak; // Script gerak pemain (kosong = dicari di figure)
     public Camera kamera; // Kamera pemain (untuk menatap Tujuan)
     public ItemEquip fullBodyHarness; // Item FBH (ItemEquip slot FullBodyHarness)
-    [Tooltip("Centang = FBH rapat. Kosong = FBH yang copot dari pemain saat tali ditarik melewati batas.")]
-    public bool rapatFBH = true;
+    [Tooltip("FBH rapat atau tidak (tidak rapat = FBH yang copot dari pemain saat tali ditarik melewati batas). Default TIDAK rapat; diatur otomatis oleh GamePasang saat dipakai dan kembali tidak rapat saat dilepas.")]
+    public bool rapatFBH = false;
 
     [Header("Ujung Tali")]
     public UjungSumber sumber = new UjungSumber();
@@ -71,6 +72,8 @@ public class SistemLanyard : MonoBehaviour
     public float batasJarakTali = 5f; // Jarak maksimum antara dua ujung tali
     [Tooltip("Saklar utama: centang = pemain ditahan saat semua rapat dan Sumber sudah mentok di ujung Lifeline.")]
     public bool tahanPlayer = true;
+    [Tooltip("Centang = saat kaki pemain di/dekat lantai, tali hanya menahan MENDATAR (pemain tidak terangkat/melayang). Saat di udara tetap 3D (ayunan). Kosong = perilaku lama (selalu 3D).")]
+    public bool tarikMendatarDiTanah = true;
 
     [Header("Visual Tali")]
     public Material materialTali; // Kosong = dibuatkan otomatis (Lit, berwarna warnaTali)
@@ -232,6 +235,13 @@ public class SistemLanyard : MonoBehaviour
         return false;
     }
 
+    // ===== Info untuk pemeriksaan kerapatan (Sumber sengaja tidak termasuk) =====
+    public static SistemLanyard[] SemuaLanyard() { return daftar.ToArray(); } // Semua lanyard aktif
+    public bool FBHRapat { get { return rapatFBH; } }                       // FBH rapat?
+    public bool TujuanTerpasang { get { return tujuan.mode == Mode.FBH; } } // Tujuan menempel di FBH?
+    public bool TujuanRapat { get { return tujuan.rapat; } }                // Tujuan rapat?
+    public float WaktuPasangTujuan { get { return tujuan.waktuPasang; } }   // Kapan Tujuan dipasang
+
     // Tangan sedang memegang Sumber milik lanyard mana pun?
     public static bool SumberDiTanganSemua()
     {
@@ -239,11 +249,40 @@ public class SistemLanyard : MonoBehaviour
         return false;
     }
 
-    // Pasang Sumber di tangan ke Lifeline
+    // Pasang Sumber di tangan ke Lifeline: jalankan game dulu, Sumber baru terpasang setelah game selesai
     public static bool PasangKeLifelineSemua(Lifeline lf, Vector3 titikTatap)
     {
-        foreach (var l in daftar) if (l != null && l.PasangSumberKeLifeline(lf, titikTatap)) return true;
+        foreach (var l in daftar)
+        {
+            if (l == null || !l.Siap || !l.SumberDiTanganIni()) continue;
+            SistemLanyard ls = l;
+            JalankanGame(GamePasang.Jenis.Sumber, rapat =>
+            {
+                if (!ls.SumberDiTanganIni()) return; // Keadaan berubah selama game: batal
+                if (ls.PasangSumberKeLifeline(lf, titikTatap)) ls.sumber.rapat = rapat; // Rapat hanya kalau password benar
+            });
+            return true;
+        }
         return false;
+    }
+
+    // Atur status rapat FBH di SEMUA lanyard (FBH hanya satu, lanyard punya salinan masing-masing)
+    public static void AturRapatFBHSemua(bool rapat)
+    {
+        foreach (var l in daftar) if (l != null) l.rapatFBH = rapat;
+    }
+
+    // Jalankan game pemasangan. Tanpa GamePasang di scene: langsung selesai dengan hasil tidak rapat.
+    static void JalankanGame(GamePasang.Jenis jenis, System.Action<bool> selesai)
+    {
+        GamePasang g = GamePasang.Instance;
+        if (g == null)
+        {
+            Debug.LogWarning("[SistemLanyard] Tidak ada GamePasang di scene: dipasang langsung dan tidak rapat.");
+            selesai(false);
+            return;
+        }
+        g.Mulai(jenis, selesai);
     }
 
     // Pesan prompt kalau collider yang ditatap adalah Tujuan lepas (null = bukan Tujuan)
@@ -316,6 +355,7 @@ public class SistemLanyard : MonoBehaviour
     void PasangKeFBH(Ujung u, AudioClip suara, float volume)
     {
         u.mode = Mode.FBH;
+        u.waktuPasang = Time.time; // Catat urutan pemasangan (untuk pemeriksaan kerapatan)
         u.lifeline = null;
         SetFisikaUjung(u, true, false);
         PutarSuara(suara, volume);
@@ -346,6 +386,7 @@ public class SistemLanyard : MonoBehaviour
     void Update()
     {
         if (inventaris == null || daftar.Count == 0 || daftar[0] != this) return;
+        if (GamePasang.Aktif) return; // Selama game, tombol T/Y tidak aktif
         ProsesTombolTujuan();
         ProsesTombolSumber();
     }
@@ -362,7 +403,13 @@ public class SistemLanyard : MonoBehaviour
             foreach (var l in daftar)
             {
                 if (l == null || !l.Siap || l.tujuan.mode != Mode.Bebas || !l.LiputanTujuan(hit.collider)) continue;
-                l.PasangKeFBH(l.tujuan, l.suaraAmbilTujuan, l.volumeSuaraAmbilTujuan); // Pasang Tujuan yang ditatap
+                SistemLanyard lt = l;
+                JalankanGame(GamePasang.Jenis.Tujuan, rapat => // Pasang setelah game selesai
+                {
+                    if (!lt.FBHDipakai || lt.tujuan.mode != Mode.Bebas) return; // Keadaan berubah selama game: batal
+                    lt.PasangKeFBH(lt.tujuan, lt.suaraAmbilTujuan, lt.volumeSuaraAmbilTujuan);
+                    lt.tujuan.rapat = rapat; // Rapat hanya kalau password benar
+                });
                 return;
             }
         }
@@ -429,6 +476,11 @@ public class SistemLanyard : MonoBehaviour
             AbaikanPemain(sumber, true);
         }
 
+        // Default tidak rapat: rapat hanya berlaku selagi barang terpasang
+        if (!FBHDipakai) rapatFBH = false;
+        if (tujuan.mode != Mode.FBH) tujuan.rapat = false;
+        if (sumber.mode != Mode.Lifeline) sumber.rapat = false;
+
         bool dipakai = FBHDipakai;
         if (dipakai != fbhDipakaiSebelumnya)
         {
@@ -478,6 +530,14 @@ public class SistemLanyard : MonoBehaviour
         if (jarak <= batasJarakTali || jarak < 0.0001f) return;
 
         Vector3 keSumber = -d / jarak; // Arah dari pemain ke Sumber
+
+        // Kaki di/dekat lantai: tahan MENDATAR saja (pemain tidak terangkat), gravitasi tidak dibuang
+        if (tarikMendatarDiTanah && controller != null && penggerak != null && penggerak.DianggapDiTanah)
+        {
+            TahanMendatar(d);
+            return;
+        }
+
         Vector3 delta = keSumber * (jarak - batasJarakTali); // Geser pemain masuk ke dalam bola
 
         if (controller != null)
@@ -489,6 +549,20 @@ public class SistemLanyard : MonoBehaviour
         else if (figure != null) figure.position += delta;
 
         if (penggerak != null) penggerak.TahanTali(keSumber); // Buang kecepatan menjauh, sisanya jadi ayunan
+    }
+
+    // Mode di tanah: geser pemain hanya mendatar ke arah Sumber sampai jarak 3D <= batasJarakTali
+    void TahanMendatar(Vector3 d)
+    {
+        Vector3 datar = new Vector3(d.x, 0f, d.z); // Selisih mendatar (Sumber -> Tujuan)
+        float h = datar.magnitude; // Jarak mendatar sekarang
+        if (h < 0.0001f) return;
+        float hMaks = Mathf.Sqrt(Mathf.Max(0f, batasJarakTali * batasJarakTali - d.y * d.y)); // Jarak mendatar maksimum yang diizinkan
+        if (h <= hMaks) return; // Sudah dalam batas
+
+        Vector3 delta = -datar / h * (h - hMaks); // Geser mendatar ke arah Sumber
+        if (controller.isGrounded) delta.y = -0.05f; // Tempel ke tanah supaya isGrounded tidak berkedip
+        controller.Move(delta); // Lewat CharacterController supaya tidak menembus dinding
     }
 
     // Batasi jarak dua ujung: benda lepas (Sumber/Tujuan/FBH berfisika) ditarik masuk. Jangkar tidak bergeser.

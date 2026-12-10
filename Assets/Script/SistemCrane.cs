@@ -34,6 +34,13 @@ public class SistemCrane : MonoBehaviour
     [Tooltip("Kurva halus gerak. Dipakai ke SATU gerakan menerus (rangkaian ruas horizontal tidak berhenti di tiap kolom).")]
     public AnimationCurve kurvaGerak = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
 
+    [Header("Area Perintah (dekat supervisor)")]
+    [Tooltip("Collider (Is Trigger). Pemain harus berada di dalamnya agar perintah crane (mulai, kiri, kanan, ulang) diterima. Kosong = bisa dari mana saja.")]
+    public Collider areaPerintah;
+    [Tooltip("Kosong = dicari otomatis di scene.")]
+    public Penggerak_Figur penggerak;
+    public string pesanJauh = "Dekati supervisor untuk memberi perintah";
+
     [Header("Bantuan Editor (klik kanan judul komponen)")]
     [Range(1, 5)] public int kolomRekam = 1;              // Kolom yang direkam / dipratinjau
     public bool tampilkanGizmo = true;                    // Gambar 10 titik & jalur di Scene view
@@ -100,6 +107,11 @@ public class SistemCrane : MonoBehaviour
     {
         if (crane == null) crane = transform;
         if (hook == null) { Debug.LogError("[SistemCrane] Hook belum diisi.", this); enabled = false; return; }
+        if (areaPerintah != null)
+        {
+            if (!areaPerintah.isTrigger) Debug.LogWarning("[SistemCrane] Area Perintah sebaiknya Is Trigger.", this);
+            if (penggerak == null) penggerak = FindObjectOfType<Penggerak_Figur>(); // Cari pemain otomatis
+        }
         if (hook.parent != crane) Debug.LogWarning("[SistemCrane] Hook harus anak langsung dari crane, kalau tidak posisi lokal tidak cocok.", this);
 
         if (!PosisiSudahDiisi())
@@ -124,6 +136,7 @@ public class SistemCrane : MonoBehaviour
     // Mulai: hanya saat hook diam di (1,1) sebelum mulai (sekali di awal). Ambil steel lalu menuju kolom kosong.
     public bool Mulai()
     {
+        if (!DiAreaPerintah()) return Tolak(pesanJauh);
         if (!siap) return Tolak("Crane belum siap (isi posisi dulu).");
         if (status != Status.Diam) return Tolak("Mulai hanya bisa saat hook diam di titik awal.");
 
@@ -192,6 +205,7 @@ public class SistemCrane : MonoBehaviour
     // Reset: hanya boleh setelah semuanya selesai (hook sudah kembali ke titik awal)
     public bool Ulang()
     {
+        if (!DiAreaPerintah()) return Tolak(pesanJauh);
         if (!siap) return Tolak("Crane belum siap.");
         if (status != Status.Selesai) return Tolak("Reset hanya bisa setelah semua selesai.");
 
@@ -203,9 +217,21 @@ public class SistemCrane : MonoBehaviour
         return true;
     }
 
+    // Pemain cukup dekat supervisor? Pusat badan pemain harus di dalam collider area (Box/Sphere/Capsule/Mesh convex).
+    // Kosong = tidak dibatasi. Hanya dipakai untuk 4 perintah pemain, bukan KunciPemasangan/TaliDicopot.
+    bool DiAreaPerintah()
+    {
+        if (areaPerintah == null) return true;
+        if (penggerak == null || penggerak.figure == null) return false;
+        CharacterController cc = penggerak.figure.GetComponent<CharacterController>();
+        Vector3 p = cc != null ? cc.bounds.center : penggerak.figure.position;
+        return (areaPerintah.ClosestPoint(p) - p).sqrMagnitude < 0.0001f;
+    }
+
     // ================= LOGIKA GRAF =================
     bool PindahKolom(int arah)
     {
+        if (!DiAreaPerintah()) return Tolak(pesanJauh);
         if (!siap) return Tolak("Crane belum siap.");
         if (status != Status.MenungguPasang) return Tolak("Perintah diabaikan: hook sedang bergerak / terkunci / belum mulai.");
 

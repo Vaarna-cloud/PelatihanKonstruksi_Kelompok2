@@ -27,6 +27,8 @@ public class ImpactWrench : MonoBehaviour
     {
         public ItemEquip.JenisSlot slot; // Slot wajib (kalau kosong saat mengebor = kena damage)
         [Min(0f)] public float damagePerInterval = 5f; // Damage tiap interval jika slot ini kosong
+        [Tooltip("Centang = damage slot ini hanya kena saat sedang memasang (membaut zona yang cocok). Kosong = kena tiap wrench menyala.")]
+        public bool hanyaSaatMemasang = false; // Hanya saat memasang?
     }
 
     [Header("Bahaya (Damage Saat Mengebor)")]
@@ -62,7 +64,7 @@ public class ImpactWrench : MonoBehaviour
     public Vector3 amplitudeRotasi = new Vector3(1f, 1f, 1f);
     [Min(0f)] public float frekuensi = 40f; // Kecepatan getar (makin besar makin cepat)
 
-    [Header("Suara (PSEUDO-HAPTIC audio)")]
+    [Header("Suara")]
     public AudioSource audioSource; // Kosong = ambil/buat otomatis di objek ini
     public AudioClip suaraBor; // Suara selama klik kanan ditahan (boleh kosong)
     [Range(0f, 1f)] public float volumeSuaraBor = 1f; // Volume suara bor
@@ -75,6 +77,7 @@ public class ImpactWrench : MonoBehaviour
     private float acak; // Biji acak supaya getarnya tidak selalu sama
     private float timerDamage = 0f; // Akumulator interval damage
     private float timerPoin = 0f; // Akumulator interval poin
+    private bool sedangMemasang = false; // Sedang membaut zona yang cocok? (diisi ProsesZona)
 
     void Awake()
     {
@@ -154,6 +157,7 @@ public class ImpactWrench : MonoBehaviour
         }
         else timerPoin = 0f;
 
+        sedangMemasang = tahan; // Memasang = sedang membaut zona yang cocok
         if (penggerak != null) penggerak.TahanPandang(tahan); // Kunci/lepas pandangan
         TampilTeks(teks);
     }
@@ -214,6 +218,7 @@ public class ImpactWrench : MonoBehaviour
     void HentikanBor()
     {
         sedangBor = false;
+        sedangMemasang = false; // Berhenti bor = tidak memasang
         timerPoin = 0f; // Poin tersimpan di zona, hanya akumulator yang di-nol-kan
         if (audioSource != null && audioSource.clip == suaraBor) audioSource.Stop(); // Matikan suara
     }
@@ -233,7 +238,11 @@ public class ImpactWrench : MonoBehaviour
         if (aturanSlot == null || inventaris == null) return 0f;
         float total = 0f;
         foreach (AturanSlot a in aturanSlot)
-            if (a != null && !inventaris.SlotTerisi(a.slot)) total += a.damagePerInterval; // Slot kosong = kena
+        {
+            if (a == null || inventaris.SlotTerisi(a.slot)) continue; // Slot terisi = aman
+            if (a.hanyaSaatMemasang && !sedangMemasang) continue; // Aturan khusus memasang: lewati kalau tidak sedang memasang
+            total += a.damagePerInterval; // Slot kosong = kena
+        }
         return total;
     }
 

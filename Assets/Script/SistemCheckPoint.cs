@@ -16,6 +16,9 @@ public class SistemCheckpoint : MonoBehaviour
     public float cooldownTeleport = 5f; // Jeda waktu sebelum bisa teleport lagi
     [Tooltip("Centang = teleport hanya bisa saat pemain menggantung di lanyard (semua rapat, tertahan tali).")]
     public bool wajibMenggantung = true; // Syarat menggantung dari SistemLanyard
+    [Tooltip("Centang = teleport hanya bisa kalau pemain sudah di udara terus-menerus selama Durasi Minimal Di Udara (kaki tidak menyentuh tanah).")]
+    public bool wajibDiUdara = true; // Syarat di udara
+    [Min(0f)] public float durasiMinimalDiUdara = 1f; // Berapa detik harus di udara dulu (menahan kedipan isGrounded)
 
     [Header("Teleport Offset (Berlaku ke semua)")]
     public Vector3 offsetTeleportPosisi = Vector3.zero; // Geser posisi dari titik teleport
@@ -40,6 +43,7 @@ public class SistemCheckpoint : MonoBehaviour
     // ===== State internal =====
     private int indeksCheckpointAktif = -1; // Menyimpan urutan checkpoint (0, 1, 2, dst)
     private float timerCooldown = 0f; // Timer cooldown
+    private float waktuDiUdara = 0f; // Lama pemain terus-menerus di udara
     private MaterialPropertyBlock mpb; // Untuk mengubah warna tanpa instansiasi
 
     void Start()
@@ -57,6 +61,10 @@ public class SistemCheckpoint : MonoBehaviour
         // 1. Kurangi cooldown
         if (timerCooldown > 0f) timerCooldown -= Time.deltaTime;
 
+        // 1b. Hitung lama di udara (reset begitu kaki menyentuh tanah)
+        if (penggerak.DiUdaraSekarang) waktuDiUdara += Time.deltaTime; // Pakai status terkini (setelah tarikan tali), bukan DiTanah
+        else waktuDiUdara = 0f;
+
         // 2. Cek posisi pemain
         CekPosisiPemain();
 
@@ -68,6 +76,10 @@ public class SistemCheckpoint : MonoBehaviour
                 if (wajibMenggantung && !SistemLanyard.SedangMenggantungSemua()) // Belum menggantung = ditolak
                 {
                     if (tampilkanDebugLog) Debug.Log("[Checkpoint] Teleport ditolak: pemain tidak sedang menggantung.");
+                }
+                else if (wajibDiUdara && waktuDiUdara < durasiMinimalDiUdara) // Belum cukup lama di udara = ditolak
+                {
+                    if (tampilkanDebugLog) Debug.Log("[Checkpoint] Teleport ditolak: pemain belum cukup lama di udara.");
                 }
                 else TeleportKeCheckpoint();
             }

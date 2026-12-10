@@ -43,10 +43,12 @@ public class AlternatifGerak : MonoBehaviour
     [Header("Pengaturan Pitch (Atas/Bawah)")]
     public KeyCode tombolPitchAtas = KeyCode.UpArrow;             // Tombol pitch atas
     public KeyCode tombolPitchBawah = KeyCode.DownArrow;          // Tombol pitch bawah
-    public float kecepatanPitch = 60f;                            // Kecepatan pitch (derajat/detik)
+    public float sudutSnapPitch = 15f;                            // Sudut tiap langkah pitch (derajat)
+    public float jedaSnapPitch = 0.2f;                            // Jeda antar langkah pitch (detik)
 
     // State internal
     private float timerSnap = 0f;                                 // Timer untuk snap turn
+    private float timerSnapPitch = 0f;                            // Timer untuk snap pitch
     private float _dayaTeleport = 0f;                             // Nilai daya (0 sampai 1)
     private Vector3 _targetTeleport;                              // Titik akhir teleport
     private Vector3 _arahHorizontal;                              // Arah horizontal sorotan
@@ -92,13 +94,16 @@ public class AlternatifGerak : MonoBehaviour
 
     void ProsesPitch()
     {
+        timerSnapPitch -= Time.deltaTime;                         // Kurangi timer snap pitch
+
         float input = 0f;                                         // Inisialisasi input pitch
         if (Input.GetKey(tombolPitchAtas)) input += 1f;           // Tambah jika atas
         if (Input.GetKey(tombolPitchBawah)) input -= 1f;          // Kurang jika bawah
 
-        if (input != 0f)                                          // Jika ada input
+        if (input != 0f && timerSnapPitch <= 0f)                  // Ada input & cooldown habis
         {
-            penggerak.TambahPitch(-input * kecepatanPitch * Time.deltaTime); // Panggil pitch halus
+            penggerak.TambahPitch(-input * sudutSnapPitch);       // Pitch satu langkah (putus-putus)
+            timerSnapPitch = jedaSnapPitch;                       // Reset cooldown
         }
     }
 

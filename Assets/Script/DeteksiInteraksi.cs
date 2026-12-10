@@ -110,7 +110,7 @@ public class DeteksiInteraksi : MonoBehaviour
 
         UpdatePrompt(); // Perbarui UI
 
-        if (Input.GetKeyDown(tombolEquip)) // E ditekan
+        if (Input.GetKeyDown(tombolEquip) && !GamePasang.Aktif) // E ditekan (selama game, E jadi huruf password)
         {
             if (menatapTali) { manajer.CopotTali(); return; } // Lepas tali steel
 
@@ -120,15 +120,38 @@ public class DeteksiInteraksi : MonoBehaviour
             if (kandidatLifeline != null)
                 SistemLanyard.PasangKeLifelineSemua(kandidatLifeline, titikTatapLifeline); // Pasang Sumber ke Lifeline
             else if (kandidatEquip != null)
-                inventaris.Equip(kandidatEquip); // Ambil alat (termasuk Sumber yang terpasang di Lifeline)
+            {
+                if (kandidatEquip.slot == ItemEquip.JenisSlot.FullBodyHarness) PakaiFBH(kandidatEquip); // FBH lewat game
+                else inventaris.Equip(kandidatEquip); // Ambil alat (termasuk Sumber yang terpasang di Lifeline)
+            }
             else
                 inventaris.Unequip(ItemEquip.JenisSlot.PeganganTanganKanan); // Lepas alat tangan
         }
     }
 
+    // Pakai FBH: jalankan game dulu, FBH baru dipakai setelah game selesai
+    void PakaiFBH(ItemEquip fbh)
+    {
+        GamePasang g = GamePasang.Instance;
+        if (g == null) // Tanpa game: langsung dipakai, tidak rapat
+        {
+            Debug.LogWarning("[DeteksiInteraksi] Tidak ada GamePasang di scene: FBH dipakai langsung dan tidak rapat.", this);
+            inventaris.Equip(fbh);
+            SistemLanyard.AturRapatFBHSemua(false);
+            return;
+        }
+        g.Mulai(GamePasang.Jenis.FBH, rapat =>
+        {
+            if (inventaris.SlotTerisi(fbh.slot)) return; // Slot sudah terisi selama game: batal
+            inventaris.Equip(fbh);
+            if (inventaris.fullBodyHarness == fbh) SistemLanyard.AturRapatFBHSemua(rapat); // Rapat hanya kalau password benar
+        });
+    }
+
     void UpdatePrompt()
     {
         if (textPrompt == null) return; // Guard
+        if (GamePasang.Aktif) { textPrompt.gameObject.SetActive(false); return; } // Selama game, prompt disembunyikan
 
         if (menatapTali) // Menatap tali steel
         {
