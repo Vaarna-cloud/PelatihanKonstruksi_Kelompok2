@@ -129,11 +129,17 @@ namespace Kelompok2.Intelligence
 
         private void Start()
         {
-            if (kirimKosakata && FindObjectOfType<VoiceCommandVocabulary>() != null)
+            if (!kirimKosakata) return;
+
+            foreach (MonoBehaviour mb in FindObjectsOfType<MonoBehaviour>())
             {
-                Debug.LogWarning(
-                    "[PenyambungSuaraGame] Ada VoiceCommandVocabulary di scene ini. Keduanya mengirim kosakata dan akan saling menimpa. " +
-                    "Hapus VoiceCommandVocabulary atau matikan 'Kirim Kosakata' di salah satunya.", this);
+                if (mb != null && mb.GetType().Name == "VoiceCommandVocabulary")
+                {
+                    Debug.LogWarning(
+                        "[PenyambungSuaraGame] Ada VoiceCommandVocabulary di scene ini. Keduanya mengirim kosakata dan akan saling menimpa. " +
+                        "Hapus VoiceCommandVocabulary atau matikan 'Kirim Kosakata' di salah satunya.", this);
+                    break;
+                }
             }
         }
 
