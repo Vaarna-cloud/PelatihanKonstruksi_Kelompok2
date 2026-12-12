@@ -16,8 +16,12 @@ namespace Kelompok2.Intelligence
         [SerializeField] private float minHeight = 0.5f;
         [SerializeField] private float maxHeight = 5.0f;
 
+        [Header("Tampilan Status Demo di Game View")]
+        [SerializeField] private bool showDebugOverlay = true;
+
         private int _moveDirection; // 1 = naik, -1 = turun, 0 = berhenti
         private Renderer _cubeRenderer;
+        private VoiceCommandVocabulary _vocabulary;
 
         private static readonly Color ColorOrange = new Color32(0xE0, 0x8A, 0x16, 0xFF);
         private static readonly Color ColorGreen = new Color32(0x2E, 0xCC, 0x71, 0xFF);
@@ -27,6 +31,10 @@ namespace Kelompok2.Intelligence
         private void Awake()
         {
             _cubeRenderer = GetComponent<Renderer>();
+            if (decisionEngine != null)
+            {
+                _vocabulary = decisionEngine.GetComponent<VoiceCommandVocabulary>();
+            }
             SetCubeColor(ColorOrange);
         }
 
@@ -130,6 +138,43 @@ namespace Kelompok2.Intelligence
             {
                 _cubeRenderer.material.color = color;
             }
+        }
+
+        private void OnGUI()
+        {
+            if (!showDebugOverlay || decisionEngine == null)
+            {
+                return;
+            }
+
+            GUILayout.BeginArea(new Rect(12, 12, 540, 195), GUI.skin.box);
+            string linkText = decisionEngine.IsLinkAlive ? "TERHUBUNG" : "BELUM TERHUBUNG (nyalakan Python)";
+            GUILayout.Label($"Status Koneksi: {linkText}");
+            GUILayout.Label($"Status Keputusan: {decisionEngine.CurrentState} | Aksi: {decisionEngine.ActiveIntent}");
+            if (decisionEngine.PendingIntent != ConstructionIntent.None)
+            {
+                GUILayout.Label($"Menunggu Konfirmasi: {decisionEngine.PendingIntent}");
+            }
+            GUILayout.Label($"Alasan: {decisionEngine.LastDecisionReason}");
+            GUILayout.Label($"Kelayakan: {decisionEngine.LastConfidence * 100f:F0}% | Margin: {decisionEngine.LastMargin:F2} | SNR: {decisionEngine.LastSnrDb:F1} dB");
+            GUILayout.Label($"Tinggi Kubus Y: {transform.position.y:F2} (batas {minHeight:F1} .. {maxHeight:F1})");
+
+            if (_vocabulary != null)
+            {
+                string syncText = _vocabulary.IsSynced ? "Sinkron" : "Belum sinkron";
+                GUILayout.Label(
+                    $"Kosakata ({syncText}): Naik=[{string.Join(", ", _vocabulary.GetWords(ConstructionIntent.RaiseMaterial))}] | " +
+                    $"Turun=[{string.Join(", ", _vocabulary.GetWords(ConstructionIntent.LowerMaterial))}] | " +
+                    $"Konfirmasi=[{string.Join(", ", _vocabulary.GetWords(ConstructionIntent.ConfirmAction))}]"
+                );
+                if (!string.IsNullOrEmpty(_vocabulary.RejectedWords))
+                {
+                    GUILayout.Label($"Kata ditolak: {_vocabulary.RejectedWords}");
+                }
+            }
+
+            GUILayout.Label("Keyboard darurat: 1=Naik, 2=Turun, 3=Tahan, 4=Batal, 5=Konfirmasi");
+            GUILayout.EndArea();
         }
     }
 }

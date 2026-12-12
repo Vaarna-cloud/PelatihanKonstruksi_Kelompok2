@@ -15,6 +15,9 @@ class UdpSignalEmitter:
         self.target = (host, port)
         self._sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self._seq = 0
+        # Info sinkronisasi kosakata yang dipantulkan balik ke lapis pemakai
+        self.vocab_rev = 0
+        self.vocab_rejected = ""
 
     def emit_packet(
         self,
@@ -40,6 +43,8 @@ class UdpSignalEmitter:
             "signal_to_noise_db": round(float(signal_to_noise_db), 2),
             "is_active": bool(is_active),
             "heartbeat": bool(heartbeat),
+            "vocab_rev": int(self.vocab_rev),
+            "vocab_rejected": self.vocab_rejected,
         }
         raw = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         self._sock.sendto(raw, self.target)

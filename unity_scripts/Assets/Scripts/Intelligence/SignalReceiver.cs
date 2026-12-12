@@ -51,6 +51,11 @@ namespace Kelompok2.Intelligence
             StopListening();
         }
 
+        private void OnApplicationQuit()
+        {
+            StopListening();
+        }
+
         private void Update()
         {
             while (_packetQueue.TryDequeue(out SignalPacket packet))
@@ -93,7 +98,7 @@ namespace Kelompok2.Intelligence
             try
             {
                 _udpClient = new UdpClient(listenPort);
-                _udpClient.Client.ReceiveTimeout = 500;
+                _udpClient.Client.ReceiveTimeout = 200;
                 _isRunning = true;
 
                 _receiveThread = new Thread(ReceiveLoop)
@@ -129,7 +134,7 @@ namespace Kelompok2.Intelligence
 
             if (_receiveThread != null && _receiveThread.IsAlive)
             {
-                _receiveThread.Join(300);
+                _receiveThread.Join(500);
                 _receiveThread = null;
             }
         }

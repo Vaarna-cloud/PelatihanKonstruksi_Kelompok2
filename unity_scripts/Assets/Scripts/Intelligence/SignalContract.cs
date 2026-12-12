@@ -18,6 +18,29 @@ namespace Kelompok2.Intelligence
         public float signal_to_noise_db;
         public bool is_active;
         public bool heartbeat;
+        public int vocab_rev;          // revisi kosakata yang sedang dipakai penghasil data
+        public string vocab_rejected;  // kata yang ditolak penghasil data (dipisah koma)
+    }
+
+    /// <summary>
+    /// Satu pasangan token netral -> daftar kata suara yang harus dikenali.
+    /// </summary>
+    [Serializable]
+    public class VocabEntry
+    {
+        public string token;
+        public string[] aliases;
+    }
+
+    /// <summary>
+    /// Paket kosakata yang dikirim dari lapis pemakai ke lapis penghasil data.
+    /// </summary>
+    [Serializable]
+    public class VocabPacket
+    {
+        public string type = "vocab";
+        public int rev;
+        public VocabEntry[] entries;
     }
 
     /// <summary>

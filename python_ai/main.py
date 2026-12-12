@@ -19,6 +19,7 @@ from recognizers import (
     WhisperRecognizerEngine,
 )
 from udp_emitter import UdpSignalEmitter
+from vocab_sync import VocabSyncCoordinator, VocabSyncListener
 
 DEFAULT_CONFIG = Path(__file__).resolve().parent / "vocab_config.json"
 DEFAULT_VOSK_MODEL = (
@@ -48,6 +49,11 @@ def build_args() -> argparse.Namespace:
         help="Ukuran model faster-whisper lokal: tiny, base, small (default: tiny).",
     )
     parser.add_argument(
+        "--whisper-language",
+        default="id",
+        help="Bahasa ucapan untuk faster-whisper, mis. id atau en (default: id).",
+    )
+    parser.add_argument(
         "--config",
         type=Path,
         default=DEFAULT_CONFIG,
@@ -55,6 +61,17 @@ def build_args() -> argparse.Namespace:
     )
     parser.add_argument("--host", default="127.0.0.1", help="Alamat tujuan UDP.")
     parser.add_argument("--port", type=int, default=5055, help="Port tujuan UDP.")
+    parser.add_argument(
+        "--vocab-port",
+        type=int,
+        default=5056,
+        help="Port UDP untuk menerima kosakata dari lapis pemakai (default: 5056).",
+    )
+    parser.add_argument(
+        "--no-vocab-sync",
+        action="store_true",
+        help="Matikan sinkronisasi kosakata; hanya pakai vocab_config.json.",
+    )
     parser.add_argument(
         "--device",
         type=int,
@@ -88,14 +105,35 @@ def _emit_recognition(emitter: UdpSignalEmitter, res: RecognitionResult) -> None
     )
 
 
+def _sync_vocab(sync: VocabSyncCoordinator, emitter: UdpSignalEmitter) -> None:
+    sync.process_pending()
+    emitter.vocab_rev = sync.applied_rev
+    emitter.vocab_rejected = ", ".join(sync.rejected)
+
+
+def _start_vocab_listener(args: argparse.Namespace) -> Optional[VocabSyncListener]:
+    if args.no_vocab_sync:
+        return None
+    try:
+        listener = VocabSyncListener(host="127.0.0.1", port=args.vocab_port)
+    except OSError as exc:
+        print(f"[VOCAB] Port {args.vocab_port} tidak bisa dibuka ({exc}); sinkronisasi kosakata dimatikan.")
+        return None
+    print(f"[VOCAB] Siap menerima kosakata dari lapis pemakai di UDP 127.0.0.1:{listener.port}")
+    return listener
+
+
 def run_mock_loop(
-    matcher: CommandVocabMatcher, emitter: UdpSignalEmitter
+    matcher: CommandVocabMatcher,
+    emitter: UdpSignalEmitter,
+    sync: VocabSyncCoordinator,
 ) -> None:
     mock_engine = MockRecognizerEngine(matcher)
     stop_event = threading.Event()
 
     def heartbeat_worker() -> None:
         while not stop_event.is_set():
+            _sync_vocab(sync, emitter)
             emitter.emit_heartbeat(signal_level=0.005, snr_db=0.0, is_active=False)
             time.sleep(0.5)
 
@@ -124,6 +162,7 @@ def run_audio_loop(
     emitter: UdpSignalEmitter,
     sample_rate: int,
     device: Optional[int],
+    sync: VocabSyncCoordinator,
 ) -> None:
     import sounddevice as sd
 
@@ -163,6 +202,7 @@ def run_audio_loop(
     ):
         try:
             while True:
+                _sync_vocab(sync, emitter)
                 try:
                     pcm_bytes = audio_queue.get(timeout=0.5)
                 except queue.Empty:
@@ -189,10 +229,12 @@ def main() -> None:
     args = build_args()
     matcher = CommandVocabMatcher(args.config)
     emitter = UdpSignalEmitter(host=args.host, port=args.port)
+    listener = _start_vocab_listener(args)
 
     try:
         if args.engine == "mock":
-            run_mock_loop(matcher, emitter)
+            sync = VocabSyncCoordinator(listener, _replace_and_accept(matcher))
+            run_mock_loop(matcher, emitter, sync)
             return
 
         if args.engine == "vosk":
@@ -206,11 +248,23 @@ def main() -> None:
                 model_size=args.whisper_size,
                 matcher=matcher,
                 sample_rate=args.sample_rate,
+                language=args.whisper_language,
             )
 
-        run_audio_loop(engine, emitter, args.sample_rate, args.device)
+        sync = VocabSyncCoordinator(listener, engine.apply_vocabulary)
+        run_audio_loop(engine, emitter, args.sample_rate, args.device, sync)
     finally:
+        if listener is not None:
+            listener.close()
         emitter.close()
+
+
+def _replace_and_accept(matcher: CommandVocabMatcher):
+    def apply(tokens):
+        matcher.replace_tokens(tokens)
+        return []
+
+    return apply
 
 
 if __name__ == "__main__":
