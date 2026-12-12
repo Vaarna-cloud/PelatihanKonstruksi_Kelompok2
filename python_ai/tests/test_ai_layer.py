@@ -13,7 +13,14 @@ import unittest
 
 PYTHON_AI_DIR = Path(__file__).resolve().parents[1]
 PROJECT_ROOT = PYTHON_AI_DIR.parent
-UNITY_SCRIPTS_DIR = PROJECT_ROOT / "unity_scripts" / "Assets" / "Scripts" / "Intelligence"
+_CANDIDATE_UNITY_DIRS = [
+    PROJECT_ROOT / "unity_scripts" / "Assets" / "Scripts" / "Intelligence",
+    PROJECT_ROOT / "Assets" / "Script" / "Intelligence",
+]
+UNITY_SCRIPTS_DIR = next(
+    (d for d in _CANDIDATE_UNITY_DIRS if d.exists()),
+    _CANDIDATE_UNITY_DIRS[0],
+)
 
 sys.path.insert(0, str(PYTHON_AI_DIR))
 
