@@ -3130,37 +3130,6 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1, y: 1, z: 1}
   m_Center: {x: 0, y: 0, z: 0}
---- !u!1 &930421824
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 930421825}
-  m_Layer: 0
-  m_Name: PenangkapSuara
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &930421825
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 930421824}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -0.37976038, y: 1.1821773, z: -2.249149}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1097585703}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &963194225
 GameObject:
   m_ObjectHideFlags: 0
@@ -3570,9 +3539,9 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 1699490724}
   - {fileID: 2069447324}
   - {fileID: 1512075541}
-  - {fileID: 930421825}
   - {fileID: 2052697869}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -4721,7 +4690,6 @@ GameObject:
   m_Component:
   - component: {fileID: 1407592675}
   - component: {fileID: 1407592676}
-  - component: {fileID: 1407592677}
   m_Layer: 0
   m_Name: Pivot Crane
   m_TagString: Untagged
@@ -4812,23 +4780,6 @@ MonoBehaviour:
   tampilkanGizmo: 1
   ukuranGizmo: 0.2
   tampilkanLog: 1
---- !u!114 &1407592677
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1407592674}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ae427bfe9187e904cab63fde77bd1021, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  crane: {fileID: 1407592676}
-  tombolMulai: 98
-  tombolSelanjutnya: 109
-  tombolSebelumnya: 110
-  tombolUlang: 118
 --- !u!1 &1427734342
 GameObject:
   m_ObjectHideFlags: 0
@@ -6874,9 +6825,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b67d7a70c1e953a419b5a0697505ca65, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  signalReceiver: {fileID: 0}
-  suaraCrane: {fileID: 0}
-  suaraPeriksa: {fileID: 0}
+  signalReceiver: {fileID: 1699490721}
+  suaraCrane: {fileID: 1699490723}
+  suaraPeriksa: {fileID: 1699490722}
   batasLangsung: 0.75
   batasRagu: 0.55
   minMargin: 0.15
@@ -6928,12 +6879,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1f72e3239d192b3459e5c0a283ff971e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  pemeriksa: {fileID: 0}
+  pemeriksa: {fileID: 2074800381}
   kataPeriksa:
   - check
   - inspect
-  - check gear
-  - check harness
   hanyaPersis: 0
   batasYakin: 0.7
   jedaAntarPerintah: 1
@@ -6957,18 +6906,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d9aee98b501780e48b5dc38bd403a541, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  crane: {fileID: 0}
+  crane: {fileID: 1407592676}
   kataMulai:
   - start
   - begin
-  - run
+  - ready
   kataKiri:
   - left
-  - go left
   - previous
   kataKanan:
   - right
-  - go right
   - next
   kataUlang:
   - reset
@@ -6994,12 +6941,12 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1699490719}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0.47895265, y: -3.732741, z: 0.2004718}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 0}
+  m_Father: {fileID: 1097585703}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1704446082
 GameObject:
@@ -8374,7 +8321,6 @@ GameObject:
   - component: {fileID: 2074800380}
   - component: {fileID: 2074800379}
   - component: {fileID: 2074800378}
-  - component: {fileID: 2074800382}
   - component: {fileID: 2074800381}
   m_Layer: 0
   m_Name: Lanyard Kw
@@ -8595,20 +8541,6 @@ MonoBehaviour:
   textPesan: {fileID: 434543536}
   durasiTampil: 4
   durasiFade: 1
---- !u!114 &2074800382
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2074800377}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 022257afa741340498c8e352c91122ff, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  pemeriksa: {fileID: 2074800381}
-  tombolPeriksa: 112
 --- !u!1 &2091812658
 GameObject:
   m_ObjectHideFlags: 0
@@ -11029,4 +10961,3 @@ SceneRoots:
   - {fileID: 1672667721}
   - {fileID: 1726754960}
   - {fileID: 1729682872}
-  - {fileID: 1699490724}
