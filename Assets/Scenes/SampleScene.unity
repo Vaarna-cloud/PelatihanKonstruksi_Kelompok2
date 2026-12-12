@@ -6842,6 +6842,165 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1697927813}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1699490719
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1699490724}
+  - component: {fileID: 1699490723}
+  - component: {fileID: 1699490722}
+  - component: {fileID: 1699490721}
+  - component: {fileID: 1699490720}
+  m_Layer: 0
+  m_Name: PengendaliSuaraAI
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1699490720
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1699490719}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b67d7a70c1e953a419b5a0697505ca65, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  signalReceiver: {fileID: 0}
+  suaraCrane: {fileID: 0}
+  suaraPeriksa: {fileID: 0}
+  batasLangsung: 0.75
+  batasRagu: 0.55
+  minMargin: 0.15
+  minSnrDb: 6
+  jendelaUlangDetik: 4
+  kirimKosakata: 1
+  generatorHost: 127.0.0.1
+  generatorVocabPort: 5056
+  resendIntervalSeconds: 2
+  textKeputusan: {fileID: 0}
+  terhubung: 0
+  revisiLokal: 0
+  revisiDipakai: 0
+  kosakataSinkron: 0
+  kataDitolak: 
+  keputusanTerakhir: Menunggu suara...
+--- !u!114 &1699490721
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1699490719}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aca25b26bf4dffc47927ed4f534afbd6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  listenPort: 5055
+  heartbeatTimeoutSeconds: 2.5
+  isLinkAlive: 0
+  lastSequenceNumber: 0
+  secondsSinceLastPacket: 0
+  onPacketReceived:
+    m_PersistentCalls:
+      m_Calls: []
+  onLinkStatusChanged:
+    m_PersistentCalls:
+      m_Calls: []
+--- !u!114 &1699490722
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1699490719}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1f72e3239d192b3459e5c0a283ff971e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  pemeriksa: {fileID: 0}
+  kataPeriksa:
+  - check
+  - inspect
+  - check gear
+  - check harness
+  hanyaPersis: 0
+  batasYakin: 0.7
+  jedaAntarPerintah: 1
+  textHasil: {fileID: 0}
+  textStatus: {fileID: 0}
+  durasiTeks: 3
+  warnaTerhubung: {r: 0.4, g: 0.9, b: 0.4, a: 1}
+  warnaTerputus: {r: 1, g: 0.4, b: 0.3, a: 1}
+  teksUji: check
+  yakinUji: 0.95
+  tampilkanLog: 1
+--- !u!114 &1699490723
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1699490719}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d9aee98b501780e48b5dc38bd403a541, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  crane: {fileID: 0}
+  kataMulai:
+  - start
+  - begin
+  - run
+  kataKiri:
+  - left
+  - go left
+  - previous
+  kataKanan:
+  - right
+  - go right
+  - next
+  kataUlang:
+  - reset
+  - repeat
+  - retry
+  hanyaPersis: 0
+  tukarKiriKanan: 0
+  batasYakin: 0.7
+  jedaAntarPerintah: 1
+  textHasil: {fileID: 0}
+  textStatus: {fileID: 0}
+  durasiTeks: 3
+  warnaTerhubung: {r: 0.4, g: 0.9, b: 0.4, a: 1}
+  warnaTerputus: {r: 1, g: 0.4, b: 0.3, a: 1}
+  teksUji: start
+  yakinUji: 0.95
+  tampilkanLog: 1
+--- !u!4 &1699490724
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1699490719}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1704446082
 GameObject:
   m_ObjectHideFlags: 0
@@ -10870,3 +11029,4 @@ SceneRoots:
   - {fileID: 1672667721}
   - {fileID: 1726754960}
   - {fileID: 1729682872}
+  - {fileID: 1699490724}
