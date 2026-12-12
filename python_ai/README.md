@@ -21,13 +21,16 @@ arvr-kelompok2-kecerdasan/
 │   └── tests/
 │       └── test_ai_layer.py           # Unit test & audit pemisahan dua lapis (Bagian 4.6)
 └── unity_scripts/
-    └── Assets/Scripts/Intelligence/   # Lapis Pemakai di Unity 2022.3 LTS
-        ├── SignalContract.cs          # Kontrak data JSON, enum ConstructionIntent & DecisionState
-        ├── SignalReceiver.cs          # Thread penerima UDP + watchdog heartbeat
-        ├── VoiceDecisionEngine.cs     # Evaluasi kelayakan, batas bertindak, histeresis, fail-safe & fallback
-        ├── VoiceCommandVocabulary.cs  # Atur kata suara per perintah dari Inspector (dikirim ke Python)
-        ├── PenyambungSuaraGame.cs     # Jembatan keputusan ke ManajemenSuaraCrane & ManajemenSuaraPeriksa
-        └── IntelligenceHudView.cs     # Helper tampilan Confidence Bar & status (#E08A16)
+    └── Assets/Scripts/
+        ├── ManajemenSuaraCrane.cs     # Penangkap teks crane (default Inggris untuk Vosk)
+        ├── ManajemenSuaraPeriksa.cs   # Penangkap teks pemeriksaan (default Inggris untuk Vosk)
+        └── Intelligence/              # Lapis Pemakai di Unity 2022.3 LTS
+            ├── SignalContract.cs          # Kontrak data JSON, enum ConstructionIntent & DecisionState
+            ├── SignalReceiver.cs          # Thread penerima UDP + watchdog heartbeat
+            ├── VoiceDecisionEngine.cs     # Evaluasi kelayakan, batas bertindak, histeresis, fail-safe & fallback
+            ├── VoiceCommandVocabulary.cs  # Atur kata suara per perintah dari Inspector (dikirim ke Python)
+            ├── PenyambungSuaraGame.cs     # Jembatan keputusan ke ManajemenSuaraCrane & ManajemenSuaraPeriksa
+            └── IntelligenceHudView.cs     # Helper tampilan Confidence Bar & status (#E08A16)
 ```
 
 ---
@@ -121,19 +124,25 @@ Komponen `VoiceCommandVocabulary` berisi 5 daftar kata (`Raise Words`, `Lower Wo
 
 Gunakan [PenyambungSuaraGame.cs](unity_scripts/Assets/Scripts/Intelligence/PenyambungSuaraGame.cs) agar `ManajemenSuaraCrane.cs` dan `ManajemenSuaraPeriksa.cs` **tetap murni penangkap teks** tanpa perlu diubah:
 
-1. Di proyek Unity game tim (yang sudah memiliki `ManajemenSuaraCrane.cs` dan `ManajemenSuaraPeriksa.cs`), salin `SignalContract.cs`, `SignalReceiver.cs`, dan `PenyambungSuaraGame.cs` ke `Assets/Scripts/Intelligence/`.
+1. Di proyek Unity game tim (branch `proyek-asli` yang sudah memiliki `SistemCrane.cs` dan `PemeriksaKerapatan.cs`), salin:
+   - `unity_scripts/Assets/Scripts/ManajemenSuaraCrane.cs` & `ManajemenSuaraPeriksa.cs` ke `Assets/Script/`
+   - `SignalContract.cs`, `SignalReceiver.cs`, dan `PenyambungSuaraGame.cs` ke `Assets/Script/Intelligence/`.
    *(Jangan salin `PenyambungSuaraGame.cs` ke proyek demo terpisah yang tidak punya kedua script tim tersebut.)*
-2. Buat GameObject kosong (mis. `IntelligenceBridge`), pasang **`SignalReceiver`** dan **`PenyambungSuaraGame`**.
+2. Buat GameObject kosong (mis. `PengendaliSuaraAI`), pasang **`ManajemenSuaraCrane`**, **`ManajemenSuaraPeriksa`**, **`SignalReceiver`**, dan **`PenyambungSuaraGame`**.
    - `PenyambungSuaraGame` otomatis mencari `SignalReceiver`, `ManajemenSuaraCrane`, dan `ManajemenSuaraPeriksa` di Scene (bisa juga di-drag manual di Inspector).
    - Jangan pasang `VoiceCommandVocabulary` bersamaan di Scene yang sama supaya pengiriman kosakata ke port `5056` tidak saling menimpa.
 3. `PenyambungSuaraGame` otomatis membaca daftar kata dari Inspector `ManajemenSuaraCrane` (`kataMulai`, `kataKiri`, `kataKanan`, `kataUlang`) dan `ManajemenSuaraPeriksa` (`kataPeriksa`), mengirimnya ke Python (UDP `5056`), mengevaluasi kelayakan (`batasLangsung`, `batasRagu`, `minMargin`, `minSnrDb`, zona ragu ulang dalam 4 detik, dan status terputus), lalu memanggil `TerimaTeks(...)` serta `AturStatusKoneksi(...)`.
-4. **Catatan bahasa untuk Python:**
-   - Daftar kata bawaan kedua script tim berbahasa Indonesia (`mulai`, `kiri`, `kanan`, `ulang`, `periksa`, `cek`, dll.). Model lokal Vosk yang terpasang adalah bahasa Inggris (`vosk-model-small-en-us-0.15`), sehingga kata seperti `mulai`, `ulang`, `periksa`, `cek` tidak ada di kamus Vosk dan akan masuk `Kata Ditolak`.
-   - **Solusi A (bahasa Indonesia, direkomendasikan):** jalankan Python dengan `--engine whisper`:
+4. **Daftar kata default (bahasa Inggris, 100% cocok dengan model lokal Vosk `vosk-model-small-en-us-0.15`):**
+   - **Mulai (`kataMulai`):** `start`, `begin`, `run`
+   - **Kiri (`kataKiri`):** `left`, `go left`, `previous`
+   - **Kanan (`kataKanan`):** `right`, `go right`, `next`
+   - **Ulang (`kataUlang`):** `reset`, `repeat`, `retry`
+   - **Periksa (`kataPeriksa`):** `check`, `inspect`, `check gear`, `check harness`
+   - Langsung jalankan Python dengan:
      ```bash
-     python main.py --engine whisper --whisper-size tiny --whisper-language id
+     python main.py --engine vosk
      ```
-   - **Solusi B (tetap pakai Vosk lokal yang ringan):** isi daftar kata di Inspector `ManajemenSuaraCrane` dan `ManajemenSuaraPeriksa` dengan kata bahasa Inggris (mis. `start`, `left`, `right`, `reset`, `check`), lalu jalankan `python main.py --engine vosk`.
+   - *(Jika suatu saat daftar kata diubah ke bahasa Indonesia di Inspector, gunakan `python main.py --engine whisper --whisper-size tiny --whisper-language id`.)*
 
 ---
 
