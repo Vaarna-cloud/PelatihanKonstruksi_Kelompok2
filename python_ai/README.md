@@ -37,13 +37,15 @@ arvr-kelompok2-kecerdasan/
 
 ## 2. Daftar 5 Kelas Perintah (Memenuhi Syarat Kelompok 2: Kelas Minimum = 4)
 
-| Token Netral | Kata Suara Utama | Sinonim yang Dikenali | Maksud di Unity (`ConstructionIntent`) | Tombol Jalan Lain (Keyboard) |
+| Token Netral | Kata Suara Utama | Sinonim yang Dikenali | Target & Aksi di Unity | Tombol Jalan Lain (Keyboard) |
 |---|---|---|---|---|
-| `CMD_1` | `up` | `lift`, `hoist` | `RaiseMaterial` | `1` |
-| `CMD_2` | `down` | `lower` | `LowerMaterial` | `2` |
-| `CMD_3` | `stop` | `hold` | `EmergencyHold` | `3` |
-| `CMD_4` | `cancel` | `abort` | `CancelAction` | `4` |
-| `CMD_5` | `confirm` | `yes` | `ConfirmAction` | `5` |
+| `CMD_C1` | `start` | `begin`, `run` | `ManajemenSuaraCrane` → `SistemCrane.Mulai()` | `Enter` |
+| `CMD_C2` | `left` | `go left`, `previous` | `ManajemenSuaraCrane` → `SistemCrane.KolomSebelumnya()` | `[` |
+| `CMD_C3` | `right` | `go right`, `next` | `ManajemenSuaraCrane` → `SistemCrane.KolomSelanjutnya()` | `]` |
+| `CMD_C4` | `reset` | `repeat`, `retry` | `ManajemenSuaraCrane` → `SistemCrane.Ulang()` *(saat `Status.Selesai`)* | `Backspace` |
+| `CMD_P1` | `check` | `inspect`, `check gear`, `check harness` | `ManajemenSuaraPeriksa` → `PemeriksaKerapatan.Mulai()` | `P` |
+
+*(Catatan: Untuk demo kubus terpisah menggunakan `VoiceDecisionEngine` + `DummyCubeTester` tanpa script game tim, nilai awal `vocab_config.json` masih memakai 5 kelas `CMD_1..CMD_5`: `up`, `down`, `stop`, `cancel`, `confirm` dengan tombol cadangan `1–5`.)*
 
 ---
 
