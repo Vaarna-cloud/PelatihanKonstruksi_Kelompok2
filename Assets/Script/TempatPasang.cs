@@ -3,6 +3,9 @@ using UnityEngine;
 // Satu tempat pasang steel (baris 2, kolom 2-5 crane). Punya 2 ujung (2 collider trigger = kotak hijau).
 // Poin tiap ujung dikumpulkan ImpactWrench dan TERSIMPAN walau wrench dilepas.
 // ID detektor diacak oleh ManajerPemasangan; steel hanya bisa dipasang kalau ID-nya sama.
+// Baut (opsional): tiap ujung punya daftar baut. Baut muncul berurutan sesuai progres ujung itu
+// (mis. 8 baut = tiap 12,5%). Animasi masuknya ada di Animator milik baut (di luar script):
+// script hanya mengaktifkan objek baut, lalu Animator memutar clip-nya sekali.
 public class TempatPasang : MonoBehaviour
 {
     [Header("Ujung Steel (collider trigger, anak objek ini)")]
@@ -11,6 +14,14 @@ public class TempatPasang : MonoBehaviour
     public string namaA = "Ujung A";                 // Label teks progres
     public string namaB = "Ujung B";
     [Min(1f)] public float poinTarget = 200f;        // Poin agar satu ujung penuh
+
+    [Header("Baut (opsional, kosong = tanpa baut)")]
+    [Tooltip("Objek baut ujung A (nonaktif otomatis saat mulai). Muncul sesuai urutan daftar, rata di sepanjang progres ujung A.")]
+    public GameObject[] bautA;
+    [Tooltip("Objek baut ujung B (sama seperti ujung A).")]
+    public GameObject[] bautB;
+    public AudioClip suaraBaut;                      // Suara tiap baut muncul (kosong = tanpa suara)
+    [Range(0f, 1f)] public float volumeSuaraBaut = 1f; // Volume suara baut
 
     [Header("Dudukan")]
     [Tooltip("Titik pas steel saat terpasang (posisi & rotasi akhir steel).")]
@@ -25,6 +36,12 @@ public class TempatPasang : MonoBehaviour
     [HideInInspector] public bool terpasang = false; // Steel sudah terpasang & tali dicopot
 
     private float poinA = 0f, poinB = 0f;            // Poin tersimpan
+    private int munculA = 0, munculB = 0;            // Jumlah baut yang sudah muncul per ujung
+
+    void Awake()
+    {
+        SembunyikanBaut(); // Baut awalnya tidak ada
+    }
 
     // Kedua ujung penuh?
     public bool Selesai { get { return Penuh(0) && Penuh(1); } }
@@ -47,6 +64,35 @@ public class TempatPasang : MonoBehaviour
     {
         float baru = Mathf.Min(poinTarget, Poin(ujung) + Mathf.Max(0f, jumlah));
         if (ujung == 0) poinA = baru; else poinB = baru;
+        PerbaruiBaut(ujung);
+    }
+
+    // Munculkan baut yang sudah waktunya (urut daftar, rata sepanjang progres ujung)
+    void PerbaruiBaut(int ujung)
+    {
+        GameObject[] daftar = ujung == 0 ? bautA : bautB;
+        if (daftar == null || daftar.Length == 0) return; // Tanpa baut: pasang biasa
+
+        int seharusnya = Mathf.Clamp(Mathf.FloorToInt(Poin(ujung) / Mathf.Max(1f, poinTarget) * daftar.Length + 0.0001f), 0, daftar.Length);
+        int sudah = ujung == 0 ? munculA : munculB;
+
+        for (int i = sudah; i < seharusnya; i++) // Bisa lebih dari satu kalau lompatan poin besar
+        {
+            if (daftar[i] == null) continue;
+            daftar[i].SetActive(true); // Animator baut langsung memutar clip sekali
+            if (suaraBaut != null) AudioSource.PlayClipAtPoint(suaraBaut, daftar[i].transform.position, volumeSuaraBaut);
+        }
+
+        if (ujung == 0) munculA = Mathf.Max(sudah, seharusnya); else munculB = Mathf.Max(sudah, seharusnya);
+    }
+
+    // Matikan semua baut dan ulang hitungan
+    void SembunyikanBaut()
+    {
+        munculA = 0;
+        munculB = 0;
+        if (bautA != null) foreach (var b in bautA) if (b != null) b.SetActive(false);
+        if (bautB != null) foreach (var b in bautB) if (b != null) b.SetActive(false);
     }
 
     // Teks progres kedua ujung, mis. "Ujung A 45%  |  Ujung B 0%"
@@ -61,6 +107,7 @@ public class TempatPasang : MonoBehaviour
         terpasang = false;
         poinA = 0f;
         poinB = 0f;
+        SembunyikanBaut(); // Baut hilang lagi (muncul lagi dari awal saat dipasang ulang)
     }
 
     // Kotak hijau & label ID di Scene view

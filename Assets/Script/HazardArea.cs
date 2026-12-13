@@ -43,9 +43,12 @@ public class HazardArea : MonoBehaviour
     private bool sudahDamageKontak = false;                      // Supaya damage on contact tidak berulang
     private bool sudahDoronganKontak = false;                    // Supaya dorongan on contact tidak berulang
     private bool sudahLaporAman = false;                         // Supaya log "Aman" tidak spam
+    private Collider colliderPemain;                             // Collider pemain yang masuk (untuk cek masih di dalam)
+    private Collider[] colliderArea;                             // Collider area hazard ini
 
     void Start()
     {
+        colliderArea = GetComponentsInChildren<Collider>(true);  // Simpan collider area untuk cek posisi pemain
         if (overlayHazard != null)                               // Kalau overlay diisi
         {
             Color c = overlayHazard.color;                       // Ambil warna
@@ -59,6 +62,7 @@ public class HazardArea : MonoBehaviour
     {
         if (other.GetComponentInParent<Inventaris>() == null) return; // Bukan pemain
         pemainDiDalam = true;                                    // Tandai masuk
+        colliderPemain = other;                                  // Simpan collider pemain
         sudahLaporAman = false;                                  // Reset status lapor
     }
 
@@ -71,6 +75,10 @@ public class HazardArea : MonoBehaviour
     void Update()
     {
         if (inventaris == null) return;                          // Guard referensi
+
+        // Teleport (mati / checkpoint) mematikan collider pemain sehingga OnTriggerExit tidak terkirim.
+        // Kalau pemain ternyata sudah tidak di dalam area, anggap keluar.
+        if (pemainDiDalam && !MasihDiDalam()) pemainDiDalam = false;
 
         // ===== Tentukan status aman secara sederhana =====
         bool aman = true;                                        // Default: aman
@@ -146,6 +154,16 @@ public class HazardArea : MonoBehaviour
         // ===== Update overlay & simpan status =====
         sedangTampil = seharusnyaTampil;                         // Simpan status untuk frame berikutnya
         UpdateOverlay();                                         // Fade overlay
+    }
+
+    // Pemain masih menumpuk area hazard ini? (cek kasar lewat bounds: tidak pernah salah menganggap keluar)
+    bool MasihDiDalam()
+    {
+        if (colliderPemain == null || !colliderPemain.enabled || !colliderPemain.gameObject.activeInHierarchy) return false;
+        if (colliderArea == null) return true;                   // Tidak bisa dicek: percaya event trigger
+        foreach (var c in colliderArea)
+            if (c != null && c.enabled && c.bounds.Intersects(colliderPemain.bounds)) return true;
+        return false;
     }
 
     // Atur alpha overlay sesuai fade in/out

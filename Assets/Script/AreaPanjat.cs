@@ -32,6 +32,7 @@ public class AreaPanjat : MonoBehaviour
     private float timerNaik; // Sisa jeda langkah naik
     private float timerTurun; // Sisa jeda langkah turun
     private Penggerak_Figur pemainDidalam; // Pemain yang sedang di area ini
+    private Collider colliderPemain; // Collider pemain yang masuk (untuk cek masih di dalam)
 
     void Awake()
     {
@@ -67,6 +68,7 @@ public class AreaPanjat : MonoBehaviour
         Penggerak_Figur p = other.GetComponentInParent<Penggerak_Figur>(); // Hanya pemain yang terpengaruh
         if (p == null) return;
         pemainDidalam = p;
+        colliderPemain = other;
         p.MasukAreaPanjat(this);
     }
 
@@ -76,6 +78,26 @@ public class AreaPanjat : MonoBehaviour
         if (p == null) return;
         p.KeluarAreaPanjat(this);
         if (pemainDidalam == p) pemainDidalam = null;
+    }
+
+    void Update()
+    {
+        // Teleport (mati / checkpoint) mematikan collider pemain sehingga OnTriggerExit tidak terkirim.
+        // Kalau pemain ternyata sudah tidak di dalam area, lepaskan dari area ini.
+        if (pemainDidalam != null && !MasihDiDalam())
+        {
+            pemainDidalam.KeluarAreaPanjat(this);
+            pemainDidalam = null;
+            colliderPemain = null;
+        }
+    }
+
+    // Pemain masih menumpuk area ini? (cek kasar lewat bounds: tidak pernah salah menganggap keluar)
+    bool MasihDiDalam()
+    {
+        if (colliderPemain == null || !colliderPemain.enabled || !colliderPemain.gameObject.activeInHierarchy) return false;
+        if (area == null) return true; // Tidak bisa dicek: percaya event trigger
+        return area.bounds.Intersects(colliderPemain.bounds);
     }
 
     void OnDisable()
