@@ -9,6 +9,7 @@ public class Nyawa_Figur : MonoBehaviour
     [Header("Health")]
     public float healthMaks = 100f;                               // HP maksimal
     public float healthSaatIni = 100f;                            // HP saat ini
+    public bool tampilkanTeksHP = false;                          // Centang = tampilkan tulisan HP lama
 
     [Header("Fall Damage (Berdasarkan Kecepatan Jatuh)")]
     [Min(0f)] public float damageAwal = 10f;                      // Damage dasar saat ambang awal tercapai
@@ -280,6 +281,8 @@ public class Nyawa_Figur : MonoBehaviour
 
     void OnGUI()
     {
+        if (!tampilkanTeksHP) return;
+        
         if (gayaHP == null)
         {
             gayaHP = new GUIStyle(GUI.skin.label);
