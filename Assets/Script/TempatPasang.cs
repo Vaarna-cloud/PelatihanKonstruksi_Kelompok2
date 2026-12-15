@@ -6,6 +6,8 @@ using UnityEngine;
 // Baut (opsional): tiap ujung punya daftar baut. Baut muncul berurutan sesuai progres ujung itu
 // (mis. 8 baut = tiap 12,5%). Animasi masuknya ada di Animator milik baut (di luar script):
 // script hanya mengaktifkan objek baut, lalu Animator memutar clip-nya sekali.
+// DUA LAPIS: bagian DATA (poin, persen, TambahPoin) tidak menyentuh baut/suara. Bagian TAMPILAN BAUT
+// (SinkronkanBaut di Update) hanya MEMBACA poin lalu menyalakan baut + suara; ia tidak mengubah poin.
 public class TempatPasang : MonoBehaviour
 {
     [Header("Ujung Steel (collider trigger, anak objek ini)")]
@@ -43,6 +45,13 @@ public class TempatPasang : MonoBehaviour
         SembunyikanBaut(); // Baut awalnya tidak ada
     }
 
+    // Lapis tampilan: selaraskan baut dengan poin terbaru (poin dihitung di tempat lain)
+    void Update()
+    {
+        SinkronkanBaut(0);
+        SinkronkanBaut(1);
+    }
+
     // Kedua ujung penuh?
     public bool Selesai { get { return Penuh(0) && Penuh(1); } }
 
@@ -64,17 +73,18 @@ public class TempatPasang : MonoBehaviour
     {
         float baru = Mathf.Min(poinTarget, Poin(ujung) + Mathf.Max(0f, jumlah));
         if (ujung == 0) poinA = baru; else poinB = baru;
-        PerbaruiBaut(ujung);
     }
 
-    // Munculkan baut yang sudah waktunya (urut daftar, rata sepanjang progres ujung)
-    void PerbaruiBaut(int ujung)
+    // Selaraskan baut dengan poin (urut daftar, rata sepanjang progres ujung).
+    // Poin naik = munculkan baut baru (+ suara). Poin turun (reset) = sembunyikan baut yang kelebihan.
+    void SinkronkanBaut(int ujung)
     {
         GameObject[] daftar = ujung == 0 ? bautA : bautB;
         if (daftar == null || daftar.Length == 0) return; // Tanpa baut: pasang biasa
 
         int seharusnya = Mathf.Clamp(Mathf.FloorToInt(Poin(ujung) / Mathf.Max(1f, poinTarget) * daftar.Length + 0.0001f), 0, daftar.Length);
         int sudah = ujung == 0 ? munculA : munculB;
+        if (seharusnya == sudah) return; // Sudah selaras
 
         for (int i = sudah; i < seharusnya; i++) // Bisa lebih dari satu kalau lompatan poin besar
         {
@@ -83,7 +93,12 @@ public class TempatPasang : MonoBehaviour
             if (suaraBaut != null) AudioSource.PlayClipAtPoint(suaraBaut, daftar[i].transform.position, volumeSuaraBaut);
         }
 
-        if (ujung == 0) munculA = Mathf.Max(sudah, seharusnya); else munculB = Mathf.Max(sudah, seharusnya);
+        for (int i = seharusnya; i < sudah; i++) // Poin turun (reset): sembunyikan baut yang kelebihan
+        {
+            if (daftar[i] != null) daftar[i].SetActive(false);
+        }
+
+        if (ujung == 0) munculA = seharusnya; else munculB = seharusnya;
     }
 
     // Matikan semua baut dan ulang hitungan
@@ -107,7 +122,7 @@ public class TempatPasang : MonoBehaviour
         terpasang = false;
         poinA = 0f;
         poinB = 0f;
-        SembunyikanBaut(); // Baut hilang lagi (muncul lagi dari awal saat dipasang ulang)
+        // Baut hilang lagi otomatis lewat SinkronkanBaut di Update (muncul lagi dari awal saat dipasang ulang)
     }
 
     // Kotak hijau & label ID di Scene view

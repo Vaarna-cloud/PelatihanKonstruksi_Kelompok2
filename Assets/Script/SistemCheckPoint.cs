@@ -29,11 +29,8 @@ public class SistemCheckpoint : MonoBehaviour
 
     [Header("Pengaturan Visual")]
     public bool aktifkanVisual = true; // Jika dimatikan, warna tidak akan berubah
-    public Color warnaBelumAktif = Color.green; // Warna untuk yang belum disentuh
-    [Range(0f, 1f)] public float alphaBelumAktif = 0.5f; // Opasitas belum disentuh
-
-    public Color warnaAktif = Color.green; // Warna untuk yang terakhir disentuh
-    [Range(0f, 1f)] public float alphaAktif = 1f; // Opasitas terakhir disentuh
+    public Color warnaAktif = Color.green; // Warna untuk checkpoint yang sedang aktif (terdekat)
+    [Range(0f, 1f)] public float alphaAktif = 1f; // Opasitas checkpoint aktif
 
     public string namaPropertyWarna = "_Color"; // Standar = _Color, URP = _BaseColor
 
@@ -41,14 +38,47 @@ public class SistemCheckpoint : MonoBehaviour
     public bool tampilkanDebugLog = true; // Centang untuk lihat log di Console
 
     // ===== State internal =====
-    private int indeksCheckpointAktif = -1; // Menyimpan urutan checkpoint (0, 1, 2, dst)
+    private int indeksCheckpointAktif = -1; // Menyimpan indeks checkpoint yang sedang aktif (untuk visual)
     private float timerCooldown = 0f; // Timer cooldown
     private float waktuDiUdara = 0f; // Lama pemain terus-menerus di udara
     private MaterialPropertyBlock mpb; // Untuk mengubah warna tanpa instansiasi
 
+    // Warna asli tiap checkpoint (diambil dari material saat Start), dipakai sebagai warna "belum aktif"
+    private Color[] warnaAsliCheckpoint;
+    private float[] alphaAsliCheckpoint;
+
     void Start()
     {
         mpb = new MaterialPropertyBlock();
+
+        // Simpan warna asli tiap checkpoint dari material mesh-nya
+        warnaAsliCheckpoint = new Color[daftarCheckpoint.Length];
+        alphaAsliCheckpoint = new float[daftarCheckpoint.Length];
+
+        for (int i = 0; i < daftarCheckpoint.Length; i++)
+        {
+            CheckpointData cp = daftarCheckpoint[i];
+            if (cp.visualCheckpoint == null) continue;
+
+            string prop = namaPropertyWarna;
+            if (cp.visualCheckpoint.sharedMaterial != null && !cp.visualCheckpoint.sharedMaterial.HasProperty(prop))
+            {
+                if (cp.visualCheckpoint.sharedMaterial.HasProperty("_BaseColor")) prop = "_BaseColor";
+            }
+
+            if (cp.visualCheckpoint.sharedMaterial != null && cp.visualCheckpoint.sharedMaterial.HasProperty(prop))
+            {
+                Color asli = cp.visualCheckpoint.sharedMaterial.GetColor(prop);
+                warnaAsliCheckpoint[i] = asli;
+                alphaAsliCheckpoint[i] = asli.a;
+            }
+            else
+            {
+                // Fallback kalau material tidak punya property warna
+                warnaAsliCheckpoint[i] = Color.white;
+                alphaAsliCheckpoint[i] = 1f;
+            }
+        }
 
         indeksCheckpointAktif = -1; // Pastikan di awal tidak ada yang aktif
         UpdateSemuaWarnaVisual();
@@ -65,13 +95,13 @@ public class SistemCheckpoint : MonoBehaviour
         if (penggerak.DiUdaraSekarang) waktuDiUdara += Time.deltaTime; // Pakai status terkini (setelah tarikan tali), bukan DiTanah
         else waktuDiUdara = 0f;
 
-        // 2. Cek posisi pemain
+        // 2. Cek posisi pemain (untuk visual checkpoint terdekat)
         CekPosisiPemain();
 
         // 3. Logika Teleport
         if (Input.GetKeyDown(tombolTeleport))
         {
-            if (indeksCheckpointAktif >= 0 && timerCooldown <= 0f)
+            if (timerCooldown <= 0f)
             {
                 if (wajibMenggantung && !SistemLanyard.SedangMenggantungSemua()) // Belum menggantung = ditolak
                 {
@@ -90,6 +120,7 @@ public class SistemCheckpoint : MonoBehaviour
     {
         Vector3 posisiPemain = penggerak.figure.position; // Ambil posisi asli (tanpa offset)
         int checkpointBaru = -1;
+        float jarakTerdekat = float.MaxValue;
 
         for (int i = 0; i < daftarCheckpoint.Length; i++)
         {
@@ -99,7 +130,17 @@ public class SistemCheckpoint : MonoBehaviour
             // Cek apakah posisi pemain ada di dalam kotak Collider
             if (col.bounds.Contains(posisiPemain))
             {
-                checkpointBaru = i;
+                // Pilih yang paling dekat dengan titik teleport (deterministik, tidak bergantung urutan array)
+                Transform titik = daftarCheckpoint[i].titikTeleport;
+                float jarak = (titik != null)
+                    ? Vector3.SqrMagnitude(titik.position - posisiPemain)
+                    : Vector3.SqrMagnitude(col.ClosestPoint(posisiPemain) - posisiPemain);
+
+                if (jarak < jarakTerdekat)
+                {
+                    jarakTerdekat = jarak;
+                    checkpointBaru = i;
+                }
             }
         }
 
@@ -116,16 +157,35 @@ public class SistemCheckpoint : MonoBehaviour
 
     void TeleportKeCheckpoint()
     {
-        CheckpointData cp = daftarCheckpoint[indeksCheckpointAktif];
-        if (cp.titikTeleport == null)
+        // Cari checkpoint terdekat dari posisi pemain saat ini (berdasarkan titikTeleport)
+        Vector3 posisiPemain = penggerak.figure.position;
+        int indeksTerdekat = -1;
+        float jarakTerdekat = float.MaxValue;
+
+        for (int i = 0; i < daftarCheckpoint.Length; i++)
         {
-            if (tampilkanDebugLog) Debug.LogWarning("[Checkpoint] Titik Teleport belum diisi!");
+            CheckpointData cp = daftarCheckpoint[i];
+            if (cp.titikTeleport == null) continue;
+
+            float jarak = Vector3.SqrMagnitude(cp.titikTeleport.position - posisiPemain);
+            if (jarak < jarakTerdekat)
+            {
+                jarakTerdekat = jarak;
+                indeksTerdekat = i;
+            }
+        }
+
+        if (indeksTerdekat == -1)
+        {
+            if (tampilkanDebugLog) Debug.LogWarning("[Checkpoint] Tidak ada checkpoint dengan titikTeleport yang valid!");
             return;
         }
 
+        CheckpointData cpTarget = daftarCheckpoint[indeksTerdekat];
+
         // Hitung posisi & rotasi target
-        Vector3 targetPosisi = cp.titikTeleport.position + offsetTeleportPosisi;
-        Quaternion targetRotasi = cp.titikTeleport.rotation * Quaternion.Euler(offsetTeleportRotasi);
+        Vector3 targetPosisi = cpTarget.titikTeleport.position + offsetTeleportPosisi;
+        Quaternion targetRotasi = cpTarget.titikTeleport.rotation * Quaternion.Euler(offsetTeleportRotasi);
 
         CharacterController cc = penggerak.figure.GetComponent<CharacterController>();
 
@@ -144,7 +204,7 @@ public class SistemCheckpoint : MonoBehaviour
         timerCooldown = cooldownTeleport;
 
         if (tampilkanDebugLog)
-            Debug.Log($"[Checkpoint] Berhasil Teleport ke indeks ke-{indeksCheckpointAktif}");
+            Debug.Log($"[Checkpoint] Berhasil Teleport ke checkpoint terdekat indeks ke-{indeksTerdekat} (jarak {Mathf.Sqrt(jarakTerdekat):F2})");
     }
 
     void UpdateSemuaWarnaVisual()
@@ -156,9 +216,9 @@ public class SistemCheckpoint : MonoBehaviour
             CheckpointData cp = daftarCheckpoint[i];
             if (cp.visualCheckpoint == null) continue;
 
-            bool isAktif = (i == indeksCheckpointAktif);
-            Color targetColor = isAktif ? warnaAktif : warnaBelumAktif;
-            float targetAlpha = isAktif ? alphaAktif : alphaBelumAktif;
+            // Semua checkpoint pakai warna aktif, disentuh ataupun tidak
+            Color finalColor = warnaAktif;
+            finalColor.a = alphaAktif;
 
             Renderer r = cp.visualCheckpoint;
 
@@ -168,9 +228,6 @@ public class SistemCheckpoint : MonoBehaviour
             {
                 if (r.sharedMaterial.HasProperty("_BaseColor")) prop = "_BaseColor";
             }
-
-            Color finalColor = targetColor;
-            finalColor.a = targetAlpha;
 
             r.GetPropertyBlock(mpb); // Ambil property block
             mpb.SetColor(prop, finalColor); // Set warna
