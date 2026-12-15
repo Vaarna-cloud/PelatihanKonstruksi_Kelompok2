@@ -29,12 +29,12 @@ public class PerfHUD : MonoBehaviour
         if (!show) return;
         if (style == null)
         {
-            style = new GUIStyle(GUI.skin.label) { fontSize = 10 };
+            style = new GUIStyle(GUI.skin.label) { fontSize = 10, alignment = TextAnchor.UpperRight };
         }
         bool ok = smoothMs <= budgetMs;
         style.normal.textColor = ok ? Color.green : Color.red;
         float fps = smoothMs > 0f ? 1000f / smoothMs : 0f;
-        GUI.Label(new Rect(Screen.width - 330, 10, 320, 90),
+        GUI.Label(new Rect(Screen.width - 320, 5, 315, 110),
             $"Frame: {smoothMs:F1} ms (anggaran {budgetMs:F1})\nFPS: {fps:F0}\nTerburuk 3 dtk: {worstMs:F1} ms\nF3: tampil/sembunyi", style);
     }
 }
