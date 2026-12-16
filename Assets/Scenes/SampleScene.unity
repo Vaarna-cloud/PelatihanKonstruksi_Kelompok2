@@ -23550,52 +23550,6 @@ LODGroup:
     renderers:
     - renderer: {fileID: 1289359226}
   m_Enabled: 1
---- !u!1 &617984857
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 617984859}
-  - component: {fileID: 617984858}
-  m_Layer: 0
-  m_Name: PerfHUD
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &617984858
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 617984857}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 26bce4c4ac1fd2249bbba8858ae69ac9, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  budgetMs: 11.1
-  toggleKey: 96
---- !u!4 &617984859
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 617984857}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -3.959165, y: -28.03148, z: -2.6830204}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &619267653
 GameObject:
   m_ObjectHideFlags: 0
@@ -60747,8 +60701,11 @@ MonoBehaviour:
   recordKey: 32
   showOnStart: 1
   startWithBaselineUnoptimized: 0
+  hudScale: 1
+  topRightMargin: {x: 12, y: 12}
   frameBudgetMs: 11.11
   triangleBudget: 150000
+  toggleMethodsKey: 283
   baselineAllOffKey: 285
   lodCycleKey: 286
   farClipToggleKey: 287
@@ -60757,6 +60714,7 @@ MonoBehaviour:
   shadowDistanceToggleKey: 290
   allOptimizationsOnKey: 291
   captureBaselineKey: 292
+  finalOptimizationKey: 293
   optimizedLodBias: 0.85
   optimizedFarClipPlane: 80
   optimizedShadowDistance: 30
@@ -89435,5 +89393,4 @@ SceneRoots:
   - {fileID: 1227320900}
   - {fileID: 1552789467}
   - {fileID: 1352956748}
-  - {fileID: 617984859}
   - {fileID: 1617679059}

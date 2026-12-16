@@ -37,12 +37,10 @@ public class PerformanceHUD : MonoBehaviour
     [SerializeField] private KeyCode recordKey = KeyCode.Space;
     [SerializeField] private bool showOnStart = true;
     [SerializeField] private bool startWithBaselineUnoptimized = false;
-    [Tooltip("Skala ukuran proporsional panel HUD (1.0 = ukuran proporsional standar Full HD 1920x1080 di semua resolusi).")]
+    [Tooltip("Skala ukuran proporsional panel HUD (1.0 = ukuran standar).")]
     [SerializeField, Range(0.5f, 1.5f)] private float hudScale = 1.0f;
-    [Tooltip("Posisi pojok kiri-atas panel dalam koordinat referensi 1920x1080 (di bawah HealthBar kiri atas).")]
-    [SerializeField] private Vector2 panelOffset = new Vector2(14f, 86f);
-    [Tooltip("Jarak aman minimum dari tepi atas layar dalam piksel asli agar tidak pernah menutup HealthBar pada resolusi rendah / Free Aspect.")]
-    [SerializeField, Min(0f)] private float minTopClearancePx = 64f;
+    [Tooltip("Jarak margin dari pojok kanan-atas layar (X = jarak dari kanan, Y = jarak dari atas).")]
+    [SerializeField] private Vector2 topRightMargin = new Vector2(12f, 12f);
 
     [Header("Anggaran (Target Perangkat & Kelompok)")]
     [SerializeField, Min(1f)] private float frameBudgetMs = 11.11f; // 90 Hz VR
@@ -143,10 +141,6 @@ public class PerformanceHUD : MonoBehaviour
 
     private void Awake()
     {
-        if (panelOffset.y < 80f)
-        {
-            panelOffset.y = 86f;
-        }
         CaptureOriginalGlobals();
     }
 
@@ -330,89 +324,114 @@ public class PerformanceHUD : MonoBehaviour
 
         EnsureStyles();
 
-        float panelWidth = 568f;
-        float baseHeight = hasSavedBaseline ? 178f : 156f;
+        // Layout ramping memanjang ke bawah di pojok kanan atas
+        float panelWidth = 340f;
+        float w = panelWidth - 20f;
+
+        string modeText = "Mode Aktif: " + BuildActiveOptimizationSummary();
+        float modeHeight = Mathf.Max(18f, smallStyle.CalcHeight(new GUIContent(modeText), w));
+
+        bool showBaselineDiff = hasSavedBaseline && peakTriangles >= 0 && averageFrameTimeMs >= 0f;
+        float baseHeight = 8f   // padding atas
+                         + 26f  // header
+                         + 36f  // frame time (2 baris vertikal)
+                         + 38f  // segitiga scene (2 baris vertikal)
+                         + 57f  // batches/draw calls, shadow casters, cpu/gpu (3 baris)
+                         + modeHeight + 4f // mode aktif (auto-wrap)
+                         + (showBaselineDiff ? 36f : 0f) // selisih patokan
+                         + 34f; // keterangan pintasan (2 baris)
+
         float switcherHeight = !showSwitcherSection
             ? 8f
-            : (showOptimizationMethods ? 248f : 88f);
+            : (showOptimizationMethods ? 276f : 114f);
         float totalPanelHeight = baseHeight + switcherHeight;
 
-        // Jangan mengecilkan HUD di bawah ukuran asli (1.0x) agar teks tetap tajam & besar di Free Aspect / 768p / 1080p,
-        // namun tetap perbesar otomatis di resolusi tinggi (QHD / 4K) agar tidak mengecil.
+        // Jangan mengecilkan HUD di bawah ukuran asli (1.0x) selama muat di tinggi layar,
+        // namun tetap perbesar otomatis pada resolusi tinggi (QHD / 4K).
         Matrix4x4 previousMatrix = GUI.matrix;
         float highResScale = Mathf.Max(1f, Mathf.Min(Screen.width / ReferenceWidth, Screen.height / ReferenceHeight));
         float finalScale = highResScale * hudScale;
-        float safeTopY = Mathf.Max(panelOffset.y, minTopClearancePx / finalScale);
+        float topY = Mathf.Max(4f, topRightMargin.y);
 
-        // Hanya jika tinggi jendela Free Aspect benar-benar lebih pendek dari tinggi panel, pas-kan agar tombol bawah tidak terpotong
-        if ((safeTopY + totalPanelHeight) * finalScale > Screen.height - 8f)
+        // Jika tinggi jendela sangat pendek saat daftar metode dibuka, sesuaikan sedikit agar tombol bawah tidak keluar layar
+        if ((topY + totalPanelHeight) * finalScale > Screen.height - 6f)
         {
-            finalScale = Mathf.Max(0.55f, (Screen.height - minTopClearancePx - 12f) / totalPanelHeight);
-            safeTopY = minTopClearancePx / finalScale;
+            finalScale = Mathf.Max(0.55f, (Screen.height - 12f) / (topY + totalPanelHeight));
         }
 
         GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(finalScale, finalScale, 1f));
-        Rect panel = new Rect(panelOffset.x, safeTopY, panelWidth, totalPanelHeight);
+
+        float scaledScreenWidth = Screen.width / finalScale;
+        float panelX = Mathf.Max(4f, scaledScreenWidth - panelWidth - topRightMargin.x);
+        Rect panel = new Rect(panelX, topY, panelWidth, totalPanelHeight);
 
         Color previousColor = GUI.color;
         GUI.color = new Color(0.04f, 0.05f, 0.07f, 0.91f);
         GUI.Box(panel, GUIContent.none);
         GUI.color = Color.white;
 
-        float x = panel.x + 12f;
-        float y = panel.y + 6f;
-        float w = panelWidth - 24f;
+        float x = panel.x + 10f;
+        float y = panel.y + 8f;
 
         // Header
-        GUI.Label(new Rect(x, y, w - 125f, 22f), $"KINERJA & OPTIMASI ({toggleKey})", titleStyle);
-        if (GUI.Button(new Rect(panel.xMax - 132f, y, 120f, 21f), showSwitcherSection ? "Sembunyi Switcher" : "Tampil Switcher", actionButtonStyle))
+        GUI.Label(new Rect(x, y, w - 138f, 22f), "KINERJA & OPTIMASI", titleStyle);
+        if (GUI.Button(new Rect(panel.xMax - 144f, y, 134f, 21f), $"[{toggleKey}] Buka / Tutup HUD", actionButtonStyle))
         {
-            showSwitcherSection = !showSwitcherSection;
+            isVisible = false;
         }
         y += 26f;
 
-        // Metrik Utama: Frame Time
-        GUI.color = averageFrameTimeMs < 0f
+        // Metrik Utama 1: Frame Time (disusun vertikal agar ramping)
+        Color frameColor = averageFrameTimeMs < 0f
             ? Color.white
             : (averageFrameTimeMs <= frameBudgetMs
                 ? new Color(0.35f, 1f, 0.45f)
                 : new Color(1f, 0.38f, 0.38f));
-        GUI.Label(new Rect(x, y, w, 20f), FormatFrameTime(), labelStyle);
-        y += 21f;
+        GUI.color = frameColor;
+        GUI.Label(new Rect(x, y, w, 18f), FormatFrameTimeValueLine(), labelStyle);
+        y += 17f;
+        GUI.Label(new Rect(x, y, w, 17f), FormatFrameTimeStatusLine(), smallStyle);
+        y += 19f;
 
-        // Metrik Utama: Segitiga Scene
-        GUI.color = peakTriangles < 0
+        // Metrik Utama 2: Segitiga Scene (disusun vertikal agar ramping)
+        Color triColor = peakTriangles < 0
             ? Color.white
             : (peakTriangles <= triangleBudget
                 ? new Color(0.35f, 1f, 0.45f)
                 : new Color(1f, 0.38f, 0.38f));
-        GUI.Label(new Rect(x, y, w, 20f), FormatTriangles(), labelStyle);
-        y += 22f;
+        GUI.color = triColor;
+        GUI.Label(new Rect(x, y, w, 18f), FormatTrianglesValueLine(), labelStyle);
+        y += 17f;
+        GUI.Label(new Rect(x, y, w, 17f), FormatTrianglesStatusLine(), smallStyle);
+        y += 21f;
 
-        // Metrik Tambahan: Batches, Draw Calls, Shadow Casters, CPU & GPU
+        // Metrik Tambahan: disusun 3 baris vertikal yang rapi
         GUI.color = new Color(0.85f, 0.92f, 1f);
         GUI.Label(
-            new Rect(x, y, w, 19f),
-            $"Batches: {(peakBatches >= 0 ? peakBatches.ToString("N0") : "-")}   |   " +
-            $"Draw Calls: {(peakDrawCalls >= 0 ? peakDrawCalls.ToString("N0") : "-")}   |   " +
+            new Rect(x, y, w, 18f),
+            $"Batches: {(peakBatches >= 0 ? peakBatches.ToString("N0") : "-")}   |   Draw Calls: {(peakDrawCalls >= 0 ? peakDrawCalls.ToString("N0") : "-")}",
+            labelStyle);
+        y += 18f;
+        GUI.Label(
+            new Rect(x, y, w, 18f),
             $"Shadow Casters: {(peakShadowCasters >= 0 ? peakShadowCasters.ToString("N0") : "-")}",
             labelStyle);
         y += 19f;
 
         GUI.color = Color.white;
         GUI.Label(
-            new Rect(x, y, w, 19f),
+            new Rect(x, y, w, 18f),
             $"CPU main: {FormatMilliseconds(cpuMainThreadTime)}   |   GPU: {FormatMilliseconds(gpuFrameTime)}",
             labelStyle);
         y += 20f;
 
-        // Ringkasan Mode Aktif
+        // Ringkasan Mode Aktif (otomatis turun baris jika panjang)
         GUI.color = new Color(1f, 0.92f, 0.55f);
-        GUI.Label(new Rect(x, y, w, 19f), "Mode Aktif: " + BuildActiveOptimizationSummary(), smallStyle);
-        y += 20f;
+        GUI.Label(new Rect(x, y, w, modeHeight), modeText, smallStyle);
+        y += modeHeight + 4f;
 
         // Perbandingan terhadap Patokan Baseline (bila disimpan dengan F11)
-        if (hasSavedBaseline && peakTriangles >= 0 && averageFrameTimeMs >= 0f)
+        if (showBaselineDiff)
         {
             long triDiff = peakTriangles - savedBaselineTriangles;
             float triPct = savedBaselineTriangles > 0 ? (triDiff * 100f / savedBaselineTriangles) : 0f;
@@ -421,19 +440,22 @@ public class PerformanceHUD : MonoBehaviour
 
             GUI.color = triDiff <= 0 ? new Color(0.45f, 1f, 0.65f) : new Color(1f, 0.6f, 0.45f);
             GUI.Label(
-                new Rect(x, y, w, 22f),
-                $"Δ vs Patokan [{savedBaselineLabel}]: {msDiff:+0.00;-0.00;0.00} ms  |  " +
-                $"Segitiga: {triDiff:+#,0;-#,0;0} ({triPct:+0.0;-0.0;0.0}%)  |  Batches: {batchDiff:+#,0;-#,0;0}",
+                new Rect(x, y, w, 17f),
+                $"Δ vs [{savedBaselineLabel}]: {msDiff:+0.00;-0.00;0.00} ms  |  Batches: {batchDiff:+#,0;-#,0;0}",
                 smallStyle);
-            y += 22f;
+            y += 17f;
+            GUI.Label(
+                new Rect(x, y, w, 17f),
+                $"Δ Segitiga: {triDiff:+#,0;-#,0;0} ({triPct:+0.0;-0.0;0.0}%)",
+                smallStyle);
+            y += 19f;
         }
 
         GUI.color = new Color(0.78f, 0.78f, 0.78f);
-        GUI.Label(
-            new Rect(x, y, w, 18f),
-            $"Rata-rata 0,25 dtk | {recordKey}: Log | {finalOptimizationKey}: Optimasi Final | {captureBaselineKey}: {(hasSavedBaseline ? "Reset Patokan" : "Simpan Patokan")} (Esc: kursor)",
-            smallStyle);
-        y += 22f;
+        GUI.Label(new Rect(x, y, w, 16f), $"Rata-rata 0,25 dtk  |  {recordKey}: Catat Log Console", smallStyle);
+        y += 16f;
+        GUI.Label(new Rect(x, y, w, 16f), $"{finalOptimizationKey}: Optimasi Final  |  Esc: Kursor Mouse", smallStyle);
+        y += 18f;
 
         if (showSwitcherSection)
         {
@@ -452,31 +474,34 @@ public class PerformanceHUD : MonoBehaviour
         GUI.color = Color.white;
         y += 6f;
 
-        GUI.Label(new Rect(x, y, w, 19f), "SWITCHER METODE OPTIMASI (Uji Satu per Satu / Gabungan)", sectionStyle);
-        y += 22f;
+        GUI.Label(new Rect(x, y, w, 18f), "SWITCHER METODE OPTIMASI", sectionStyle);
+        y += 21f;
 
-        // Baris tombol cepat: Baseline OFF | Semua Optimasi ON | Optimasi Final | Simpan Patokan (warna seragam)
-        float gap = 4f;
-        float quarterW = (w - gap * 3f) / 4f;
-        if (GUI.Button(new Rect(x, y, quarterW, 23f), $"[{baselineAllOffKey}] Baseline OFF", actionButtonStyle))
+        // Susunan 2x2 agar panel tidak melebar ke samping (warna ke-4 kotak seragam)
+        float gap = 6f;
+        float halfW = (w - gap) / 2f;
+
+        if (GUI.Button(new Rect(x, y, halfW, 23f), $"[{baselineAllOffKey}] Baseline OFF", actionButtonStyle))
         {
             ApplyAllBaselineOff(logChange: true);
         }
-        if (GUI.Button(new Rect(x + (quarterW + gap) * 1f, y, quarterW, 23f), $"[{allOptimizationsOnKey}] Semua Optimasi ON", actionButtonStyle))
+        if (GUI.Button(new Rect(x + halfW + gap, y, halfW, 23f), $"[{allOptimizationsOnKey}] Semua Optimasi ON", actionButtonStyle))
         {
             ApplyAllOptimizationsOn(logChange: true);
         }
-        if (GUI.Button(new Rect(x + (quarterW + gap) * 2f, y, quarterW, 23f), $"[{finalOptimizationKey}] Optimasi Final", actionButtonStyle))
+        y += 27f;
+
+        if (GUI.Button(new Rect(x, y, halfW, 23f), $"[{finalOptimizationKey}] Optimasi Final", actionButtonStyle))
         {
             ApplyFinalOptimizationPreset(logChange: true);
         }
-        if (GUI.Button(new Rect(x + (quarterW + gap) * 3f, y, quarterW, 23f), $"[{captureBaselineKey}] {(hasSavedBaseline ? "Hapus Patokan" : "Simpan Patokan")}", actionButtonStyle))
+        if (GUI.Button(new Rect(x + halfW + gap, y, halfW, 23f), $"[{captureBaselineKey}] {(hasSavedBaseline ? "Hapus Patokan" : "Simpan Patokan")}", actionButtonStyle))
         {
             ToggleBaselineSnapshot();
         }
         y += 27f;
 
-        // Kotak buka/tutup daftar pilihan metode optimasi 1-6 agar tidak memenuhi layar
+        // Kotak buka/tutup daftar pilihan metode optimasi 1-6 di bawah 4 kotak
         string toggleMethodsLabel = showOptimizationMethods
             ? $"[{toggleMethodsKey}] Sembunyikan Metode Optimasi"
             : $"[{toggleMethodsKey}] Tampilkan Metode Optimasi";
@@ -495,9 +520,9 @@ public class PerformanceHUD : MonoBehaviour
         bool lodActive = lodMode != LodSwitchMode.OffForceLod0;
         string lodText = lodMode switch
         {
-            LodSwitchMode.OnAutoDistance => $"[{lodCycleKey}] 1. LOD Group ({sceneLodGroups.Count} grup): ON — Auto (Bias {QualitySettings.lodBias:F2})",
-            LodSwitchMode.OnForceLod1 => $"[{lodCycleKey}] 1. LOD Group ({sceneLodGroups.Count} grup): ON — Paksa LOD1 (Uji Mesh Rendah)",
-            _ => $"[{lodCycleKey}] 1. LOD Group ({sceneLodGroups.Count} grup): OFF — Paksa LOD0 (Mesh Penuh Asli)"
+            LodSwitchMode.OnAutoDistance => $"[{lodCycleKey}] 1. LOD ({sceneLodGroups.Count}): ON — Auto (Bias {QualitySettings.lodBias:F2})",
+            LodSwitchMode.OnForceLod1 => $"[{lodCycleKey}] 1. LOD ({sceneLodGroups.Count}): ON — Paksa LOD1",
+            _ => $"[{lodCycleKey}] 1. LOD ({sceneLodGroups.Count}): OFF — Paksa LOD0 Asli"
         };
         if (GUI.Button(new Rect(x, y, w, 24f), lodText, lodActive ? buttonOnStyle : buttonOffStyle))
         {
@@ -508,8 +533,8 @@ public class PerformanceHUD : MonoBehaviour
         // 2. Frustum Culling + Far Clipping Plane
         float activeFar = GetRepresentativeCameraFarClip();
         string farText = farClipOptimized
-            ? $"[{farClipToggleKey}] 2. Frustum + Far Clip: ON (Far = {activeFar:F0} m | Frustum otomatis Unity)"
-            : $"[{farClipToggleKey}] 2. Frustum + Far Clip: OFF / Bawaan (Far = {activeFar:F0} m | Frustum otomatis)";
+            ? $"[{farClipToggleKey}] 2. Far Clip: ON ({activeFar:F0} m | Frustum ON)"
+            : $"[{farClipToggleKey}] 2. Far Clip: OFF / Bawaan ({activeFar:F0} m)";
         if (GUI.Button(new Rect(x, y, w, 24f), farText, farClipOptimized ? buttonOnStyle : buttonOffStyle))
         {
             ToggleFarClipOptimization();
@@ -518,8 +543,8 @@ public class PerformanceHUD : MonoBehaviour
 
         // 3. Occlusion Culling
         string occText = occlusionCullingEnabled
-            ? $"[{occlusionToggleKey}] 3. Occlusion Culling Kamera: ON (Umbra Occlusion aktif)"
-            : $"[{occlusionToggleKey}] 3. Occlusion Culling Kamera: OFF (Objek terhalang tetap dikirim)";
+            ? $"[{occlusionToggleKey}] 3. Occlusion Kamera: ON (Umbra Aktif)"
+            : $"[{occlusionToggleKey}] 3. Occlusion Kamera: OFF";
         if (GUI.Button(new Rect(x, y, w, 24f), occText, occlusionCullingEnabled ? buttonOnStyle : buttonOffStyle))
         {
             ToggleOcclusionCulling();
@@ -528,8 +553,8 @@ public class PerformanceHUD : MonoBehaviour
 
         // 4. GPU Instancing
         string instText = gpuInstancingEnabled
-            ? $"[{gpuInstancingToggleKey}] 4. GPU Instancing Material: ON ({switchableMaterials.Count} material aktif)"
-            : $"[{gpuInstancingToggleKey}] 4. GPU Instancing Material: OFF ({switchableMaterials.Count} material dimatikan)";
+            ? $"[{gpuInstancingToggleKey}] 4. GPU Instancing: ON ({switchableMaterials.Count} material)"
+            : $"[{gpuInstancingToggleKey}] 4. GPU Instancing: OFF ({switchableMaterials.Count} material)";
         if (GUI.Button(new Rect(x, y, w, 24f), instText, gpuInstancingEnabled ? buttonOnStyle : buttonOffStyle))
         {
             ToggleGpuInstancing();
@@ -540,16 +565,15 @@ public class PerformanceHUD : MonoBehaviour
         GUI.color = staticBatchedRendererCount > 0 ? new Color(0.65f, 0.95f, 0.75f) : new Color(0.85f, 0.85f, 0.85f);
         GUI.Label(
             new Rect(x + 4f, y + 2f, w - 8f, 20f),
-            $"5. Static Batching (Scene Load): {(staticBatchedRendererCount > 0 ? "AKTIF" : "NONAKTIF")} " +
-            $"({staticBatchedRendererCount}/{totalSceneRendererCount} mesh tergabung statis — diatur di Editor)",
+            $"5. Static Batching: {(staticBatchedRendererCount > 0 ? "AKTIF" : "NONAKTIF")} ({staticBatchedRendererCount}/{totalSceneRendererCount} mesh statis)",
             smallStyle);
         GUI.color = Color.white;
         y += 23f;
 
         // 6. Shadow Distance Real-time
         string shadowText = shadowDistanceOptimized
-            ? $"[{shadowDistanceToggleKey}] 6. Jarak Bayangan (Shadow Distance): ON ({QualitySettings.shadowDistance:F0} m, {QualitySettings.shadowCascades} Cascade)"
-            : $"[{shadowDistanceToggleKey}] 6. Jarak Bayangan (Shadow Distance): OFF / Bawaan ({QualitySettings.shadowDistance:F0} m, {QualitySettings.shadowCascades} Cascade)";
+            ? $"[{shadowDistanceToggleKey}] 6. Bayangan: ON ({QualitySettings.shadowDistance:F0} m, {QualitySettings.shadowCascades} Cascade)"
+            : $"[{shadowDistanceToggleKey}] 6. Bayangan: OFF ({QualitySettings.shadowDistance:F0} m, {QualitySettings.shadowCascades} Cascade)";
         if (GUI.Button(new Rect(x, y, w, 24f), shadowText, shadowDistanceOptimized ? buttonOnStyle : buttonOffStyle))
         {
             ToggleShadowDistanceOptimization();
@@ -1026,31 +1050,46 @@ public class PerformanceHUD : MonoBehaviour
 
     // ================= FORMATTING & PENCATATAN CONSOLE =================
 
-    private string FormatFrameTime()
+    private string FormatFrameTimeValueLine()
     {
         if (averageFrameTimeMs < 0f)
         {
             return "Frame time: mengumpulkan data...";
         }
-
-        string status = averageFrameTimeMs <= frameBudgetMs ? "DALAM ANGGARAN" : "MELEBIHI ANGGARAN";
-        return $"Frame time: {averageFrameTimeMs:F2} ms / {frameBudgetMs:F2} ms  —  {status}";
+        return $"Frame time: {averageFrameTimeMs:F2} ms / {frameBudgetMs:F2} ms";
     }
 
-    private string FormatTriangles()
+    private string FormatFrameTimeStatusLine()
+    {
+        if (averageFrameTimeMs < 0f)
+        {
+            return "Status frame: menunggu sampel...";
+        }
+        string status = averageFrameTimeMs <= frameBudgetMs ? "DALAM ANGGARAN" : "MELEBIHI ANGGARAN";
+        return $"  → Status: {status}";
+    }
+
+    private string FormatTrianglesValueLine()
     {
         if (!triangles.Valid)
         {
             return "Segitiga scene: counter tidak tersedia";
         }
-
         if (peakTriangles < 0)
         {
             return "Segitiga scene: mengumpulkan data...";
         }
+        return $"Segitiga (puncak): {peakTriangles:N0} / {triangleBudget:N0}";
+    }
 
+    private string FormatTrianglesStatusLine()
+    {
+        if (!triangles.Valid || peakTriangles < 0)
+        {
+            return "Status segitiga: menunggu sampel...";
+        }
         string status = peakTriangles <= triangleBudget ? "DALAM ANGGARAN" : "MELEBIHI ANGGARAN";
-        return $"Segitiga scene (puncak): {peakTriangles:N0} / {triangleBudget:N0}  —  {status}";
+        return $"  → Status: {status}";
     }
 
     private static string FormatMilliseconds(ProfilerRecorder recorder)
@@ -1156,20 +1195,20 @@ public class PerformanceHUD : MonoBehaviour
 
         labelStyle = new GUIStyle(GUI.skin.label)
         {
-            fontSize = 13,
+            fontSize = 12,
             normal = { textColor = Color.white }
         };
 
         smallStyle = new GUIStyle(labelStyle)
         {
             fontSize = 11,
-            wordWrap = false
+            wordWrap = true
         };
 
         titleStyle = new GUIStyle(labelStyle)
         {
             fontStyle = FontStyle.Bold,
-            fontSize = 15
+            fontSize = 14
         };
 
         sectionStyle = new GUIStyle(labelStyle)
@@ -1188,9 +1227,9 @@ public class PerformanceHUD : MonoBehaviour
 
         buttonOnStyle = new GUIStyle(GUI.skin.button)
         {
-            fontSize = 12,
+            fontSize = 11,
             alignment = TextAnchor.MiddleLeft,
-            padding = new RectOffset(10, 8, 2, 2),
+            padding = new RectOffset(8, 6, 2, 2),
             normal = { background = texOn, textColor = new Color(0.88f, 1f, 0.9f) },
             hover = { background = texOnHover, textColor = Color.white },
             active = { background = texOnHover, textColor = Color.white }
