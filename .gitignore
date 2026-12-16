@@ -136,3 +136,11 @@ crashlytics-build.properties
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# Python AI
+/python_ai/.venv/
+/python_ai/models/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
