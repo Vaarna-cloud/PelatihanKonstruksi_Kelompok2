@@ -29,18 +29,27 @@ public class PerformanceHUD : MonoBehaviour
     }
 
     private const float AverageWindowSeconds = 0.25f;
+    private const float ReferenceWidth = 1920f;
+    private const float ReferenceHeight = 1080f;
 
     [Header("Panel & Tombol Utama")]
     [SerializeField] private KeyCode toggleKey = KeyCode.F3;
     [SerializeField] private KeyCode recordKey = KeyCode.Space;
     [SerializeField] private bool showOnStart = true;
     [SerializeField] private bool startWithBaselineUnoptimized = false;
+    [Tooltip("Skala ukuran proporsional panel HUD (1.0 = ukuran proporsional standar Full HD 1920x1080 di semua resolusi).")]
+    [SerializeField, Range(0.5f, 1.5f)] private float hudScale = 1.0f;
+    [Tooltip("Posisi pojok kiri-atas panel dalam koordinat referensi 1920x1080 (di bawah HealthBar kiri atas).")]
+    [SerializeField] private Vector2 panelOffset = new Vector2(14f, 86f);
+    [Tooltip("Jarak aman minimum dari tepi atas layar dalam piksel asli agar tidak pernah menutup HealthBar pada resolusi rendah / Free Aspect.")]
+    [SerializeField, Min(0f)] private float minTopClearancePx = 64f;
 
     [Header("Anggaran (Target Perangkat & Kelompok)")]
     [SerializeField, Min(1f)] private float frameBudgetMs = 11.11f; // 90 Hz VR
     [SerializeField, Min(1)] private int triangleBudget = 150000;
 
     [Header("Tombol Switcher Optimasi (Bebas Bentrok Tombol Gameplay)")]
+    [SerializeField] private KeyCode toggleMethodsKey = KeyCode.F2;
     [SerializeField] private KeyCode baselineAllOffKey = KeyCode.F4;
     [SerializeField] private KeyCode lodCycleKey = KeyCode.F5;
     [SerializeField] private KeyCode farClipToggleKey = KeyCode.F6;
@@ -49,6 +58,7 @@ public class PerformanceHUD : MonoBehaviour
     [SerializeField] private KeyCode shadowDistanceToggleKey = KeyCode.F9;
     [SerializeField] private KeyCode allOptimizationsOnKey = KeyCode.F10;
     [SerializeField] private KeyCode captureBaselineKey = KeyCode.F11;
+    [SerializeField] private KeyCode finalOptimizationKey = KeyCode.F12;
 
     [Header("Parameter Optimasi Runtime (Live saat Play Mode)")]
     [Tooltip("LOD Bias saat mode Auto LOD aktif (0.05 = cepat pindah ke LOD1/LOD2, 3.0 = tahan LOD0 sampai jauh).")]
@@ -71,6 +81,7 @@ public class PerformanceHUD : MonoBehaviour
     // State pengukuran
     private bool isVisible;
     private bool showSwitcherSection = true;
+    private bool showOptimizationMethods = false;
     private float windowElapsed;
     private float frameTimeTotalMs;
     private int frameSamples;
@@ -132,6 +143,10 @@ public class PerformanceHUD : MonoBehaviour
 
     private void Awake()
     {
+        if (panelOffset.y < 80f)
+        {
+            panelOffset.y = 86f;
+        }
         CaptureOriginalGlobals();
     }
 
@@ -263,6 +278,11 @@ public class PerformanceHUD : MonoBehaviour
         {
             RecordMeasurement();
         }
+        else if (Input.GetKeyDown(toggleMethodsKey))
+        {
+            showSwitcherSection = true;
+            showOptimizationMethods = !showOptimizationMethods;
+        }
         else if (Input.GetKeyDown(baselineAllOffKey))
         {
             ApplyAllBaselineOff(logChange: true);
@@ -291,6 +311,10 @@ public class PerformanceHUD : MonoBehaviour
         {
             ApplyAllOptimizationsOn(logChange: true);
         }
+        else if (Input.GetKeyDown(finalOptimizationKey))
+        {
+            ApplyFinalOptimizationPreset(logChange: true);
+        }
         else if (Input.GetKeyDown(captureBaselineKey))
         {
             ToggleBaselineSnapshot();
@@ -306,18 +330,37 @@ public class PerformanceHUD : MonoBehaviour
 
         EnsureStyles();
 
-        float panelWidth = 468f;
-        float baseHeight = hasSavedBaseline ? 222f : 196f;
-        float switcherHeight = showSwitcherSection ? 236f : 30f;
-        Rect panel = new Rect(14f, 14f, panelWidth, baseHeight + switcherHeight);
+        float panelWidth = 568f;
+        float baseHeight = hasSavedBaseline ? 178f : 156f;
+        float switcherHeight = !showSwitcherSection
+            ? 8f
+            : (showOptimizationMethods ? 248f : 88f);
+        float totalPanelHeight = baseHeight + switcherHeight;
+
+        // Jangan mengecilkan HUD di bawah ukuran asli (1.0x) agar teks tetap tajam & besar di Free Aspect / 768p / 1080p,
+        // namun tetap perbesar otomatis di resolusi tinggi (QHD / 4K) agar tidak mengecil.
+        Matrix4x4 previousMatrix = GUI.matrix;
+        float highResScale = Mathf.Max(1f, Mathf.Min(Screen.width / ReferenceWidth, Screen.height / ReferenceHeight));
+        float finalScale = highResScale * hudScale;
+        float safeTopY = Mathf.Max(panelOffset.y, minTopClearancePx / finalScale);
+
+        // Hanya jika tinggi jendela Free Aspect benar-benar lebih pendek dari tinggi panel, pas-kan agar tombol bawah tidak terpotong
+        if ((safeTopY + totalPanelHeight) * finalScale > Screen.height - 8f)
+        {
+            finalScale = Mathf.Max(0.55f, (Screen.height - minTopClearancePx - 12f) / totalPanelHeight);
+            safeTopY = minTopClearancePx / finalScale;
+        }
+
+        GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(finalScale, finalScale, 1f));
+        Rect panel = new Rect(panelOffset.x, safeTopY, panelWidth, totalPanelHeight);
 
         Color previousColor = GUI.color;
         GUI.color = new Color(0.04f, 0.05f, 0.07f, 0.91f);
         GUI.Box(panel, GUIContent.none);
         GUI.color = Color.white;
 
-        float x = 26f;
-        float y = 20f;
+        float x = panel.x + 12f;
+        float y = panel.y + 6f;
         float w = panelWidth - 24f;
 
         // Header
@@ -388,7 +431,7 @@ public class PerformanceHUD : MonoBehaviour
         GUI.color = new Color(0.78f, 0.78f, 0.78f);
         GUI.Label(
             new Rect(x, y, w, 18f),
-            $"Rata-rata 0,25 dtk | {recordKey}: Log Console | {captureBaselineKey}: {(hasSavedBaseline ? "Reset Patokan" : "Simpan Patokan")} (Esc: kursor)",
+            $"Rata-rata 0,25 dtk | {recordKey}: Log | {finalOptimizationKey}: Optimasi Final | {captureBaselineKey}: {(hasSavedBaseline ? "Reset Patokan" : "Simpan Patokan")} (Esc: kursor)",
             smallStyle);
         y += 22f;
 
@@ -398,6 +441,7 @@ public class PerformanceHUD : MonoBehaviour
         }
 
         GUI.color = previousColor;
+        GUI.matrix = previousMatrix;
     }
 
     private void DrawSwitcherControls(float x, float y, float w)
@@ -411,19 +455,39 @@ public class PerformanceHUD : MonoBehaviour
         GUI.Label(new Rect(x, y, w, 19f), "SWITCHER METODE OPTIMASI (Uji Satu per Satu / Gabungan)", sectionStyle);
         y += 22f;
 
-        // Baris tombol cepat: Baseline OFF | Semua ON | Simpan Patokan | Log Console
-        float thirdW = (w - 12f) / 3f;
-        if (GUI.Button(new Rect(x, y, thirdW, 23f), $"[{baselineAllOffKey}] Baseline (Semua OFF)", actionButtonStyle))
+        // Baris tombol cepat: Baseline OFF | Semua Optimasi ON | Optimasi Final | Simpan Patokan (warna seragam)
+        float gap = 4f;
+        float quarterW = (w - gap * 3f) / 4f;
+        if (GUI.Button(new Rect(x, y, quarterW, 23f), $"[{baselineAllOffKey}] Baseline OFF", actionButtonStyle))
         {
             ApplyAllBaselineOff(logChange: true);
         }
-        if (GUI.Button(new Rect(x + thirdW + 6f, y, thirdW, 23f), $"[{allOptimizationsOnKey}] Semua Optimasi ON", actionButtonStyle))
+        if (GUI.Button(new Rect(x + (quarterW + gap) * 1f, y, quarterW, 23f), $"[{allOptimizationsOnKey}] Semua Optimasi ON", actionButtonStyle))
         {
             ApplyAllOptimizationsOn(logChange: true);
         }
-        if (GUI.Button(new Rect(x + (thirdW + 6f) * 2f, y, thirdW, 23f), $"[{captureBaselineKey}] {(hasSavedBaseline ? "Hapus Patokan" : "Simpan Patokan")}", actionButtonStyle))
+        if (GUI.Button(new Rect(x + (quarterW + gap) * 2f, y, quarterW, 23f), $"[{finalOptimizationKey}] Optimasi Final", actionButtonStyle))
+        {
+            ApplyFinalOptimizationPreset(logChange: true);
+        }
+        if (GUI.Button(new Rect(x + (quarterW + gap) * 3f, y, quarterW, 23f), $"[{captureBaselineKey}] {(hasSavedBaseline ? "Hapus Patokan" : "Simpan Patokan")}", actionButtonStyle))
         {
             ToggleBaselineSnapshot();
+        }
+        y += 27f;
+
+        // Kotak buka/tutup daftar pilihan metode optimasi 1-6 agar tidak memenuhi layar
+        string toggleMethodsLabel = showOptimizationMethods
+            ? $"[{toggleMethodsKey}] Sembunyikan Metode Optimasi"
+            : $"[{toggleMethodsKey}] Tampilkan Metode Optimasi";
+        if (GUI.Button(new Rect(x, y, w, 23f), toggleMethodsLabel, actionButtonStyle))
+        {
+            showOptimizationMethods = !showOptimizationMethods;
+        }
+
+        if (!showOptimizationMethods)
+        {
+            return;
         }
         y += 28f;
 
@@ -515,6 +579,15 @@ public class PerformanceHUD : MonoBehaviour
     public void ApplyAllOptimizationsOn(bool logChange)
     {
         RefreshSceneTargets();
+        // Jika sebelumnya dari preset Optimasi Final (Shadow 0m / Bias 0.4), kembalikan parameter standar Semua ON (Bias 0.85, Shadow 30m)
+        if (Mathf.Approximately(optimizedShadowDistance, 0f) && Mathf.Approximately(optimizedLodBias, 0.4f))
+        {
+            optimizedLodBias = 0.85f;
+            optimizedFarClipPlane = 80f;
+            optimizedShadowDistance = 30f;
+            optimizedShadowCascades = 2;
+        }
+
         lodMode = sceneLodGroups.Count > 0 ? LodSwitchMode.OnAutoDistance : LodSwitchMode.OffForceLod0;
         farClipOptimized = true;
         occlusionCullingEnabled = true;
@@ -527,6 +600,32 @@ public class PerformanceHUD : MonoBehaviour
         if (logChange)
         {
             Debug.Log("[PerformanceHUD] Switcher -> SEMUA OPTIMASI RUNTIME DIAKTIFKAN.");
+        }
+    }
+
+    public void ApplyFinalOptimizationPreset(bool logChange)
+    {
+        RefreshSceneTargets();
+
+        // Set parameter runtime sesuai konfigurasi Optimasi Final:
+        // LOD Bias = 0.4, Far Clip = 80 (posisi OFF), Occlusion = OFF, GPU Instancing = ON, Shadow Distance = ON (0 m, 2 Cascade)
+        optimizedLodBias = 0.4f;
+        optimizedFarClipPlane = 80f;
+        optimizedShadowDistance = 0f;
+        optimizedShadowCascades = 2;
+
+        lodMode = sceneLodGroups.Count > 0 ? LodSwitchMode.OnAutoDistance : LodSwitchMode.OffForceLod0;
+        farClipOptimized = false;
+        occlusionCullingEnabled = false;
+        gpuInstancingEnabled = true;
+        shadowDistanceOptimized = true;
+
+        ApplyAllCurrentOptimizationStates();
+        ResetDisplayedMeasurements();
+
+        if (logChange)
+        {
+            Debug.Log("[PerformanceHUD] Switcher -> OPTIMASI FINAL DIAKTIFKAN (LOD Auto Bias=0.40, FarClip=OFF, Occlusion=OFF, GPUInst=ON, Shadow=0m/2c).");
         }
     }
 
@@ -1106,9 +1205,10 @@ public class PerformanceHUD : MonoBehaviour
 
         actionButtonStyle = new GUIStyle(GUI.skin.button)
         {
-            fontSize = 11,
+            fontSize = 10,
             fontStyle = FontStyle.Bold,
             alignment = TextAnchor.MiddleCenter,
+            padding = new RectOffset(3, 3, 2, 2),
             normal = { background = texAction, textColor = Color.white },
             hover = { background = texActionHover, textColor = Color.white },
             active = { background = texActionHover, textColor = Color.white }

@@ -39,6 +39,14 @@ public static class OptimizationSetupEditor
             if (EditorApplication.isPlayingOrWillChangePlaymode) return;
             if (EditorPrefs.GetBool(AutoSetupPrefKey, false)) return;
 
+            // Jika folder GeneratedLODs sudah ada dari git pull, jangan auto-regenerate agar git status teman tetap bersih
+            if (AssetDatabase.IsValidFolder(GeneratedLodFolder) &&
+                AssetDatabase.FindAssets("t:Mesh", new[] { GeneratedLodFolder }).Length > 0)
+            {
+                EditorPrefs.SetBool(AutoSetupPrefKey, true);
+                return;
+            }
+
             Scene scene = SceneManager.GetActiveScene();
             if (!scene.IsValid() || !scene.isLoaded || string.IsNullOrEmpty(scene.path)) return;
 
