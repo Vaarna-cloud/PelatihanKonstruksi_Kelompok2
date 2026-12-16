@@ -783,6 +783,7 @@ GameObject:
   - component: {fileID: 12827548}
   - component: {fileID: 12827547}
   - component: {fileID: 12827546}
+  - component: {fileID: 12827552}
   m_Layer: 0
   m_Name: Besar Serpihan Besi
   m_TagString: Untagged
@@ -915,6 +916,22 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1183627878}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &12827552
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 12827545}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 132fb1bd34ae26b46a44d7bccd753ef5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  kekuatanDorong: 4
+  tahanan: 1
+  batasKecepatanHorizontal: 6
+  rb: {fileID: 0}
 --- !u!1 &14462797
 GameObject:
   m_ObjectHideFlags: 0
@@ -1312,18 +1329,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: '<b>GERAK</b>
-
-    Tekan WASD untuk bergerak
-
-    W : Maju
-
-    S : Mundur
-
-    A
-    : Kiri
-
-    D : Kanan'
+  m_text: 
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -7354,8 +7360,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0.82}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: -14}
-  m_SizeDelta: {x: -24, y: -52}
+  m_AnchoredPosition: {x: 0, y: -84}
+  m_SizeDelta: {x: -24, y: -192}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &278593911
 MonoBehaviour:
@@ -7377,7 +7383,8 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: SELAMAT DATANG!
+  m_text: "AREA BERBAHAYA\nPastikan memasuki area ini dengan \nmenggunakan Full Body
+    Harnes"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -7404,8 +7411,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 50
-  m_fontSizeBase: 50
+  m_fontSize: 60
+  m_fontSizeBase: 60
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -7416,7 +7423,7 @@ MonoBehaviour:
   m_textAlignment: 65535
   m_characterSpacing: 0
   m_wordSpacing: 0
-  m_lineSpacing: 0
+  m_lineSpacing: 20
   m_lineSpacingMax: 0
   m_paragraphSpacing: 0
   m_charWidthMaxAdj: 0
@@ -13486,8 +13493,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "<b>LAINNYA</b>\r\n\u2192 : Menoleh patah-patah\r\nHold kiri : Menoleh
-    halus\r\n= : Buka/Tutup petunjuk"
+  m_text: 
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -15013,6 +15019,7 @@ GameObject:
   - component: {fileID: 705789554}
   - component: {fileID: 705789553}
   - component: {fileID: 705789552}
+  - component: {fileID: 705789558}
   m_Layer: 0
   m_Name: Besar Serpihan Besi (1)
   m_TagString: Untagged
@@ -15145,6 +15152,22 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1183627878}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &705789558
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 705789551}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 132fb1bd34ae26b46a44d7bccd753ef5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  kekuatanDorong: 4
+  tahanan: 1
+  batasKecepatanHorizontal: 6
+  rb: {fileID: 0}
 --- !u!1 &709676922
 GameObject:
   m_ObjectHideFlags: 0
@@ -29273,7 +29296,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0.1053319, y: -0.07762051}
-  m_SizeDelta: {x: 1000, y: 550}
+  m_SizeDelta: {x: 1500, y: 630}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1341908335
 MonoBehaviour:
@@ -29290,21 +29313,16 @@ MonoBehaviour:
   titleText: {fileID: 278593911}
   leftText: {fileID: 36235354}
   rightText: {fileID: 613104393}
-  title: SELAMAT DATANG!
-  leftBody: '<b>GERAK</b>
+  title: "AREA BERBAHAYA\nPastikan memasuki area ini dengan \nmenggunakan Full Body
+    Harnes"
+  leftBody: Pastikan memasuki area ini dengan menggunakan Full Body Harnes yang lengkap
+  rightBody: '<b>List Full Body Harnes</b>
 
-    Tekan WASD untuk bergerak
+    Kacamata
 
-    W : Maju
+    Sepatu
 
-    S : Mundur
-
-    A
-    : Kiri
-
-    D : Kanan'
-  rightBody: "<b>LAINNYA</b>\r\n\u2192 : Menoleh patah-patah\r\nHold kiri : Menoleh
-    halus\r\n= : Buka/Tutup petunjuk"
+'
   alwaysFaceViewer: 0
   viewer: {fileID: 0}
 --- !u!225 &1341908336
@@ -43811,7 +43829,7 @@ MonoBehaviour:
   titleText: {fileID: 1972659768}
   leftText: {fileID: 179815019}
   rightText: {fileID: 1362417973}
-  title: SELAMAT DATANG!
+  title: ALUR PENGERJAAN
   leftBody: '<b>GERAK</b>
 
     Tekan WASD untuk bergerak
@@ -44463,7 +44481,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: SELAMAT DATANG!
+  m_text: ALUR PENGERJAAN
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -51396,7 +51414,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   inventaris: {fileID: 1321907348}
   kamera: {fileID: 963194227}
-  textPrompt: {fileID: 1441033938}
+  textPrompt: {fileID: 0}
   jarakInteraksi: 2
   radiusDeteksi: 0.3
   layerInteraksi:
