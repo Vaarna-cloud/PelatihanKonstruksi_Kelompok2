@@ -12242,8 +12242,11 @@ MonoBehaviour:
 
     6. Lakukan kepada semua crane dengan memperhatikan waktu
 
-    NOTE
-    : jika jatuh menggantuk, tekan c untuk kembali ke atas'
+    7.
+    Katakan "Reset/Retry/Repeat" untuk mereset pemasangan crane
+
+    NOTE : jika
+    jatuh menggantuk, tekan c untuk kembali ke atas'
   rightBody: 
   alwaysFaceViewer: 0
   viewer: {fileID: 0}
@@ -14590,7 +14593,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 0.8}
-  m_AnchoredPosition: {x: 34, y: -60}
+  m_AnchoredPosition: {x: 34, y: 9}
   m_SizeDelta: {x: -92, y: -92}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &630852832
@@ -14629,8 +14632,11 @@ MonoBehaviour:
 
     6. Lakukan kepada semua crane dengan memperhatikan waktu
 
-    NOTE
-    : jika jatuh menggantuk, tekan c untuk kembali ke atas'
+    7.
+    Katakan "Reset/Retry/Repeat" untuk mereset pemasangan crane
+
+    NOTE : jika
+    jatuh menggantuk, tekan c untuk kembali ke atas'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
