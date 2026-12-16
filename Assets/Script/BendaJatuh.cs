@@ -5,12 +5,23 @@ using UnityEngine;
 [RequireComponent(typeof(Rigidbody))]
 public class BendaJatuh : MonoBehaviour
 {
+    [Header("Umur Benda")]
+    [Tooltip("Berapa detik benda bertahan sejak MUNCUL, lalu otomatis hilang (Destroy). Isi 0 atau negatif = tidak pernah hilang.")]
+    public float durasiHidup = 10f;
+
     private Rigidbody rb;                                         // Rigidbody benda (untuk massa)
     private float waktuTerakhirKena = -999f;                      // Waktu terakhir benda ini mengenai pemain
 
     void Awake()
     {
         rb = GetComponent<Rigidbody>();                           // Ambil Rigidbody
+    }
+
+    void Start()
+    {
+        // Mulai hitung umur sejak benda aktif/muncul. Kalau durasiHidup > 0, jadwalkan Destroy.
+        if (durasiHidup > 0f)
+            Destroy(gameObject, durasiHidup);
     }
 
     void OnCollisionEnter(Collision tabrakan)

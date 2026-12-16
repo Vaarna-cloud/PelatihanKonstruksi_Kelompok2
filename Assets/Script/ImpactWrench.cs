@@ -84,6 +84,11 @@ public class ImpactWrench : MonoBehaviour
     [Tooltip("Parameter Bool di Animator: true saat bor menyala, false saat berhenti.")]
     public string parameterMenyala = "menyala";
 
+    // BARU: objek yang hanya terlihat saat impact wrench menyala
+    [Header("Objek Saat Menyala (opsional)")]
+    [Tooltip("Objek yang HANYA terlihat saat impact wrench menyala (bor ditahan). Otomatis mati saat bor berhenti. Boleh lebih dari satu. Jangan isi objek wrench ini sendiri atau induknya.")]
+    public GameObject[] objekSaatMenyala;
+
     private bool sedangBor = false; // Status bor sekarang
     private int idMenyala; // Hash parameter animator
     private Vector3[] offsetPosisiTerakhir; // Getar posisi yang sedang menempel (untuk dikembalikan)
@@ -118,6 +123,8 @@ public class ImpactWrench : MonoBehaviour
         offsetRotasiTerakhir = new Quaternion[n];
         for (int i = 0; i < n; i++) offsetRotasiTerakhir[i] = Quaternion.identity;
         acak = Random.value * 100f; // Biji acak
+
+        AturObjekMenyala(false); // BARU: awalnya semua objek "saat menyala" disembunyikan
     }
 
     void Update()
@@ -265,6 +272,7 @@ public class ImpactWrench : MonoBehaviour
     void MulaiUmpan()
     {
         AturAnimator(true); // Ujung wrench mulai berputar
+        AturObjekMenyala(true); // BARU: tampilkan objek yang hanya terlihat saat menyala
         if (audioSource != null && suaraBor != null)
         {
             audioSource.clip = suaraBor; // Set suara
@@ -278,7 +286,16 @@ public class ImpactWrench : MonoBehaviour
     void HentikanUmpan()
     {
         AturAnimator(false); // Ujung wrench berhenti berputar
+        AturObjekMenyala(false); // BARU: sembunyikan objek yang hanya terlihat saat menyala
         if (audioSource != null && audioSource.clip == suaraBor) audioSource.Stop(); // Matikan suara
+    }
+
+    //Tampil/sembunyikan semua objek di array objekSaatMenyala
+    void AturObjekMenyala(bool tampil)
+    {
+        if (objekSaatMenyala == null) return;
+        foreach (GameObject o in objekSaatMenyala)
+            if (o != null && o.activeSelf != tampil) o.SetActive(tampil);
     }
 
     // Nyalakan/matikan animasi putar ujung wrench lewat parameter Bool
